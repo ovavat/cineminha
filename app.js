@@ -30,7 +30,7 @@ const STORAGE_KEYS = {
   PROFILE_SESSION: "ovavat_profile_session_v1",
   SHEET_CACHE: "ovavat_sheet_cache_v9",
   POSTER_CACHE: "ovavat_poster_cache_v9_wikidata_ptbr",
-  THEME: "ovavat_theme_v2_light",
+  THEME: "ovavat_theme_v3_auto",
   PWA_DISMISSED_DATE: "ovavat_pwa_dismissed_v1",
   FORM_MOVIE: "ovavat_form_movie_v2",
   FORM_VOTER: "ovavat_form_voter_v2_popup",
@@ -61,6 +61,7 @@ const state = {
   pokedexTodosClicks: 0,
   pokedex: {},         // Mapa { [movieName]: { unlockedAt, usedHint } }
   profileSession: null, // { username, displayName, pinHash }
+  userRankLabel: "—",  // Posição atual no ranking ("🥇 1º", "🥈 2º", "🥉 3º", "4º", etc.)
   authMode: "login",   // "login" | "register"
   rateMovieTitle: "Férias Trocadas",
   rateSelectedVoter: "Outre",
@@ -81,36 +82,89 @@ const state = {
 };
 
 // ============================================================================
-// 1. TEMA CLARO / ESCURO (LIGHT MODE COMO PADRÃO)
+// 1. TEMA: 3 MODOS (AUTOMÁTICO / CLARO FIXO / ESCURO FIXO)
 // ============================================================================
 
-function initTheme() {
-  const saved = localStorage.getItem(STORAGE_KEYS.THEME) || "light";
-  applyTheme(saved);
+let systemColorSchemeMedia = null;
+
+function getSystemTheme() {
+  if (typeof window !== "undefined" && window.matchMedia) {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  return "light";
 }
 
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  localStorage.setItem(STORAGE_KEYS.THEME, theme);
+function getSavedThemeMode() {
+  const saved = localStorage.getItem(STORAGE_KEYS.THEME);
+  return saved === "light" || saved === "dark" || saved === "auto" ? saved : "auto";
+}
 
+function initTheme() {
+  const mode = getSavedThemeMode();
+  applyThemeMode(mode, false);
+
+  if (typeof window !== "undefined" && window.matchMedia && !systemColorSchemeMedia) {
+    systemColorSchemeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleSystemThemeChange = () => {
+      // Só muda sozinho se estiver no modo Automático
+      if (getSavedThemeMode() === "auto") {
+        applyThemeMode("auto", false);
+      }
+    };
+    if (typeof systemColorSchemeMedia.addEventListener === "function") {
+      systemColorSchemeMedia.addEventListener("change", handleSystemThemeChange);
+    } else if (typeof systemColorSchemeMedia.addListener === "function") {
+      systemColorSchemeMedia.addListener(handleSystemThemeChange);
+    }
+  }
+}
+
+function applyThemeMode(mode, showFeedback = false) {
+  const normalizedMode = mode === "light" || mode === "dark" ? mode : "auto";
+  localStorage.setItem(STORAGE_KEYS.THEME, normalizedMode);
+
+  const effectiveTheme = normalizedMode === "auto" ? getSystemTheme() : normalizedMode;
+  document.documentElement.setAttribute("data-theme", effectiveTheme);
+  document.documentElement.setAttribute("data-theme-mode", normalizedMode);
+
+  const autoIcon = document.getElementById("icon-theme-auto");
   const sunIcon = document.getElementById("icon-sun");
   const moonIcon = document.getElementById("icon-moon");
+  const btnTheme = document.getElementById("btn-theme");
   const metaTheme = document.getElementById("meta-theme-color");
 
-  if (theme === "light") {
-    sunIcon?.classList.add("hidden");
-    moonIcon?.classList.remove("hidden");
-    if (metaTheme) metaTheme.setAttribute("content", "#F2F2F7");
-  } else {
-    sunIcon?.classList.remove("hidden");
-    moonIcon?.classList.add("hidden");
-    if (metaTheme) metaTheme.setAttribute("content", "#000000");
+  autoIcon?.classList.toggle("hidden", normalizedMode !== "auto");
+  sunIcon?.classList.toggle("hidden", normalizedMode !== "light");
+  moonIcon?.classList.toggle("hidden", normalizedMode !== "dark");
+
+  if (metaTheme) {
+    metaTheme.setAttribute("content", effectiveTheme === "light" ? "#F2F2F7" : "#000000");
+  }
+
+  const labelMap = {
+    auto: "Tema: Automático",
+    light: "Tema: Claro",
+    dark: "Tema: Escuro"
+  };
+  if (btnTheme) {
+    btnTheme.setAttribute("title", labelMap[normalizedMode]);
+    btnTheme.setAttribute("aria-label", labelMap[normalizedMode]);
+  }
+
+  if (showFeedback && typeof showToast === "function") {
+    showToast(labelMap[normalizedMode]);
   }
 }
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute("data-theme") || "light";
-  applyTheme(current === "dark" ? "light" : "dark");
+  const currentMode = getSavedThemeMode();
+  const nextMode =
+    currentMode === "auto"
+      ? "light"
+      : currentMode === "light"
+        ? "dark"
+        : "auto";
+  applyThemeMode(nextMode, true);
 }
 
 // ============================================================================
@@ -2744,7 +2798,8 @@ async function showSummaryView() {
   document.getElementById("stat-played").textContent = String(stats.played);
   document.getElementById("stat-win-rate").textContent = `${avgPercent}%`;
   document.getElementById("stat-streak").textContent = `🔥 ${stats.currentStreak}`;
-  document.getElementById("stat-max-streak").textContent = String(stats.maxStreak);
+  document.getElementById("stat-max-streak").textContent = state.userRankLabel || "—";
+  loadLeaderboardFromCloud();
 
   const recapList = document.getElementById("recap-list");
   recapList.innerHTML = "";
@@ -4232,7 +4287,6 @@ function renderProfileView() {
 
 async function loadLeaderboardFromCloud() {
   const listEl = document.getElementById("leaderboard-list");
-  if (!listEl) return;
 
   try {
     const url = `${SUPABASE_URL}/rest/v1/profiles?select=username,display_name,stats,daily_progress,pokedex,updated_at&limit=50`;
@@ -4243,11 +4297,13 @@ async function loadLeaderboardFromCloud() {
     if (!res.ok) return;
     const rows = await res.json();
     if (!Array.isArray(rows) || rows.length === 0) {
-      listEl.innerHTML = `<p class="leaderboard-empty">Crie sua conta acima para inaugurar o ranking da galera!</p>`;
+      if (listEl) {
+        listEl.innerHTML = `<p class="leaderboard-empty">Crie sua conta acima para inaugurar o ranking da galera!</p>`;
+      }
       return;
     }
 
-    const parsed = rows.map(r => {
+    const computeRowRankingEntry = (r) => {
       const st = sanitizeStatsObject(r.stats);
       const pk = sanitizePokedexMap(r.pokedex);
       const dvds = Object.keys(pk).length;
@@ -4293,6 +4349,25 @@ async function loadLeaderboardFromCloud() {
         dvds,
         totalCorrect: rankingPoints
       };
+    };
+
+    const parsed = rows.map(r => {
+      // Se for o usuário logado, garante usar os dados locais mais recentes (caso tenha acabado de terminar o jogo)
+      if (state.profileSession && state.profileSession.username === r.username) {
+        const cloudEntry = computeRowRankingEntry(r);
+        const localEntry = computeRowRankingEntry({
+          username: r.username,
+          display_name: state.profileSession.displayName || r.display_name || r.username,
+          stats: getStats(),
+          daily_progress: {
+            date: state.todayStr,
+            answers: state.answers
+          },
+          pokedex: state.pokedex
+        });
+        return localEntry.totalCorrect >= cloudEntry.totalCorrect ? localEntry : cloudEntry;
+      }
+      return computeRowRankingEntry(r);
     });
 
     parsed.sort((a, b) => {
@@ -4300,8 +4375,10 @@ async function loadLeaderboardFromCloud() {
       return b.streak - a.streak;
     });
 
-    listEl.innerHTML = "";
+    if (listEl) listEl.innerHTML = "";
     let currentRank = 1;
+    let foundMyRankLabel = "—";
+
     parsed.forEach((p, idx) => {
       if (idx > 0 && p.totalCorrect < parsed[idx - 1].totalCorrect) {
         currentRank = idx + 1;
@@ -4309,23 +4386,50 @@ async function loadLeaderboardFromCloud() {
       const isMe = state.profileSession && state.profileSession.username === p.username;
       const isFirst = currentRank === 1;
       const rankBadge = currentRank === 1 ? "🥇" : currentRank === 2 ? "🥈" : currentRank === 3 ? "🥉" : `${currentRank}º`;
-      const row = document.createElement("div");
-      row.className = `leaderboard-item${isMe ? " is-me" : ""}${isFirst ? " is-first" : ""}`;
-      row.innerHTML = `
-        <span class="leaderboard-rank">${rankBadge}</span>
-        <div class="leaderboard-user">
-          <span class="leaderboard-name">${escapeHtml(p.displayName)}</span>
-          <div class="leaderboard-meta-row">
-            <span class="leaderboard-streak-badge" title="Streak ativa">🔥 ${p.streak}</span>
-            <span class="leaderboard-streak-badge" title="DVDs colecionados">💿 ${p.dvds}</span>
+      if (isMe) {
+        foundMyRankLabel = `${currentRank}º`;
+      }
+
+      if (listEl) {
+        const row = document.createElement("div");
+        row.className = `leaderboard-item${isMe ? " is-me" : ""}${isFirst ? " is-first" : ""}`;
+        row.innerHTML = `
+          <span class="leaderboard-rank">${rankBadge}</span>
+          <div class="leaderboard-user">
+            <span class="leaderboard-name">${escapeHtml(p.displayName)}</span>
+            <div class="leaderboard-meta-row">
+              <span class="leaderboard-streak-badge" title="Streak ativa">🔥 ${p.streak}</span>
+              <span class="leaderboard-streak-badge" title="DVDs colecionados">💿 ${p.dvds}</span>
+            </div>
           </div>
-        </div>
-        <div class="leaderboard-badges">
-          <span class="leaderboard-score-pill">🎯 ${p.totalCorrect}</span>
-        </div>
-      `;
-      listEl.appendChild(row);
+          <div class="leaderboard-badges">
+            <span class="leaderboard-score-pill">🎯 ${p.totalCorrect}</span>
+          </div>
+        `;
+        listEl.appendChild(row);
+      }
     });
+
+    // Se a pessoa não estiver logada, estima a posição comparando os pontos locais com a tabela
+    if (!state.profileSession || !state.profileSession.username) {
+      const localEntry = computeRowRankingEntry({
+        username: "__local__",
+        display_name: "Você",
+        stats: getStats(),
+        daily_progress: { date: state.todayStr, answers: state.answers },
+        pokedex: state.pokedex
+      });
+      if (localEntry.totalCorrect > 0) {
+        const betterCount = parsed.filter(p => p.totalCorrect > localEntry.totalCorrect).length;
+        foundMyRankLabel = `${betterCount + 1}º`;
+      }
+    }
+
+    state.userRankLabel = foundMyRankLabel;
+    const summaryRankEl = document.getElementById("stat-max-streak");
+    if (summaryRankEl) {
+      summaryRankEl.textContent = foundMyRankLabel;
+    }
   } catch (_) {}
 }
 
