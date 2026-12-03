@@ -55,6 +55,8 @@
     { bg: "linear-gradient(155deg, #4b1263 0%, #1b0728 54%, #090411 100%)", ra: "#bf4ad4", rb: "#ffd60a" }
   ];
 
+  const WRAPPED_THEME_AUDIO_SRC = "assets/wrapped-theme.mp3";
+
   const wState = {
     isOpen: false,
     groupStats: null,
@@ -68,8 +70,62 @@
     lastTickTs: 0,
     isManuallyPaused: false,
     isHoldPaused: false,
+    isMuted: false,
+    audioEl: null,
     interactionsBound: false
   };
+
+  function getWrappedAudio() {
+    if (!wState.audioEl) {
+      const audio = new Audio(WRAPPED_THEME_AUDIO_SRC);
+      audio.loop = true;
+      audio.preload = "auto";
+      audio.volume = 0.72;
+      wState.audioEl = audio;
+    }
+    return wState.audioEl;
+  }
+
+  function startWrappedMusic(restart = true) {
+    try {
+      const audio = getWrappedAudio();
+      if (restart) {
+        audio.currentTime = 0;
+      }
+      audio.muted = wState.isMuted;
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  function pauseWrappedMusic() {
+    try {
+      if (wState.audioEl && !wState.audioEl.paused) {
+        wState.audioEl.pause();
+      }
+    } catch (_) {}
+  }
+
+  function stopWrappedMusic() {
+    try {
+      if (wState.audioEl) {
+        wState.audioEl.pause();
+        wState.audioEl.currentTime = 0;
+      }
+    } catch (_) {}
+  }
+
+  function syncMuteUI() {
+    document.getElementById("ovw-icon-sound-on")?.classList.toggle("hidden", wState.isMuted);
+    document.getElementById("ovw-icon-sound-off")?.classList.toggle("hidden", !wState.isMuted);
+    const btn = document.getElementById("ovw-btn-mute");
+    if (btn) btn.setAttribute("aria-label", wState.isMuted ? "Ativar som" : "Silenciar som");
+    if (wState.audioEl) {
+      wState.audioEl.muted = wState.isMuted;
+    }
+  }
 
   // ==================== HELPERS ====================
   function esc(str) {
@@ -761,8 +817,8 @@
       { k: "🏆 Melhor do Ano", v: `${r.bestMovie?.movie || "—"} (${r.bestMovie?.nota}/10)` },
       { k: "💀 Trauma do Ano", v: `${r.worstMovie?.movie || "—"} (${r.worstMovie?.nota}/10)` },
       r.unpopular ? { k: "🤯 Mais Impopular", v: `${r.unpopular.entry.movie} (${r.unpopular.entry.nota} vs ${fmtNum(r.unpopular.othersAvg)})` } : null,
-      r.soulmate ? { k: "💘 Alma Gêmea", v: `${r.soulmate.otherUser} (${r.soulmate.similarity}%)` } : null,
-      r.nemesis ? { k: "⚔️ Arqui-inimigo", v: `${r.nemesis.otherUser} (${r.nemesis.similarity}%)` } : null
+      r.soulmate ? { k: "💘 Alma Gêmea", v: `${r.soulmate.otherUser} (${r.soulmate.similarity}% sintonia)` } : null,
+      r.nemesis ? { k: "⚔️ Arqui-inimigo", v: `${r.nemesis.otherUser} (${100 - r.nemesis.similarity}% desacordo)` } : null
     ].filter(Boolean);
 
     let ry = 850;
@@ -833,6 +889,11 @@
     document.getElementById("ovw-icon-play")?.classList.toggle("hidden", !paused);
     const btn = document.getElementById("ovw-btn-pause");
     if (btn) btn.setAttribute("aria-label", paused ? "Retomar story" : "Pausar story");
+
+    if (wState.isOpen) {
+      if (paused) pauseWrappedMusic();
+      else startWrappedMusic(false);
+    }
   }
 
   function stopStoryTimer() {
@@ -1198,7 +1259,7 @@
               <div class="ovw-duo-card nemesis ovw-anim" style="--d:3;">
                 <div class="ovw-duo-top">
                   <span class="ovw-duo-tag">⚔️ Arqui-inimigo</span>
-                  <span class="ovw-duo-pct">${nm.similarity}% sintonia</span>
+                  <span class="ovw-duo-pct">${100 - nm.similarity}% desacordo</span>
                 </div>
                 <div class="ovw-duo-name">${esc(nm.otherUser)}</div>
                 <p class="ovw-duo-desc">Diferença média de <strong>${fmtNum(nm.mae)} pts</strong> nos <strong>${nm.sharedCount} filmes</strong> que viram juntos.</p>
@@ -1345,6 +1406,7 @@
         wState.isManuallyPaused = false;
         wState.isHoldPaused = false;
         syncPauseUI();
+        startWrappedMusic(true);
         wState.slideIndex = 0;
         renderSlide();
       });
@@ -1457,6 +1519,16 @@
 
     const viewport = document.getElementById("ovw-viewport");
     const pauseBtn = document.getElementById("ovw-btn-pause");
+    const muteBtn = document.getElementById("ovw-btn-mute");
+
+    muteBtn?.addEventListener("click", e => {
+      e.stopPropagation();
+      wState.isMuted = !wState.isMuted;
+      syncMuteUI();
+      if (!wState.isMuted && wState.isOpen && !isEffectivelyPaused()) {
+        startWrappedMusic(false);
+      }
+    });
 
     pauseBtn?.addEventListener("click", e => {
       e.stopPropagation();
@@ -1555,16 +1627,26 @@
   function closeWrappedOverlay() {
     wState.isOpen = false;
     stopStoryTimer();
+    stopWrappedMusic();
     document.getElementById("ovw-overlay")?.classList.add("hidden");
     document.body.style.overflow = "";
   }
 
-  async function openWrappedOverlay() {
-    const ctx = resolveLoggedInWrappedContext();
-    if (!ctx) return;
+  async function openWrappedOverlay(options = {}) {
+    const isPreview = Boolean(options && options.preview);
+    let ctx = resolveLoggedInWrappedContext();
+    if (!ctx) {
+      if (isPreview) {
+        ctx = { author: "Fruet", username: "fruet" };
+      } else {
+        return;
+      }
+    }
 
     closeWrappedPopup();
-    markWrappedSeen(ctx.username);
+    if (!isPreview) {
+      markWrappedSeen(ctx.username);
+    }
 
     const overlay = document.getElementById("ovw-overlay");
     const loadingEl = document.getElementById("ovw-loading-screen");
@@ -1577,7 +1659,10 @@
     wState.isManuallyPaused = false;
     wState.isHoldPaused = false;
     wState.cachedBestPosterImg = null;
+    syncMuteUI();
     syncPauseUI();
+    // Inicia a música diretamente dentro do clique do usuário (garante autoplay no iOS/Android)
+    startWrappedMusic(true);
 
     document.body.style.overflow = "hidden";
     loadingEl.classList.remove("hidden");
@@ -1695,6 +1780,14 @@
       }
     });
 
+    // Atalho discreto para prévia: clicar em "?" (Como Jogar) e depois no círculo "1"
+    // Não marca como visto e não interfere em nada no pop-up automático de 18/12
+    document.getElementById("help-step-1-wrapped")?.addEventListener("click", e => {
+      e.stopPropagation();
+      document.getElementById("modal-help")?.classList.add("hidden");
+      openWrappedOverlay({ preview: true });
+    });
+
     // Verifica virada da meia-noite (caso o site fique aberto no dia 17 -> 18)
     setInterval(() => {
       if (isWrappedSeasonActive()) {
@@ -1703,7 +1796,12 @@
     }, 60000);
 
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "hidden") {
+        pauseWrappedMusic();
+      } else if (document.visibilityState === "visible") {
+        if (wState.isOpen && !isEffectivelyPaused()) {
+          startWrappedMusic(false);
+        }
         checkAndShowPopup();
       }
     });

@@ -1190,6 +1190,10 @@
   gap: 18px;
 }
 
+.ovw-outro-center .ovw-eyebrow {
+  align-self: center;
+}
+
 .ovw-outro-logo-wrap {
   width: 92px;
   height: 92px;

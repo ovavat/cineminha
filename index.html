@@ -35,8 +35,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=105" />
-  <link rel="stylesheet" href="wrapped.css?v=105" />
+  <link rel="stylesheet" href="styles.css?v=108" />
+  <link rel="stylesheet" href="wrapped.css?v=108" />
 </head>
 <body>
   <!-- Fogos de Artifício de Ano Novo (30/12 a 01/01 — Fundo + Frente a cada 5s) -->
@@ -767,7 +767,7 @@
         <p>Todo dia um novo desafio de <strong>5 fases</strong> (iguais para todo mundo) com as reviews das quintas-feiras.</p>
         <ul class="ios-list">
           <li>
-            <span class="ios-step-badge">1</span>
+            <span class="ios-step-badge" id="help-step-1-wrapped">1</span>
             <div><strong>Leia a review:</strong> Se o nome do filme aparecer no texto, ele fica oculto com <span class="redacted-inline">████████</span>.</div>
           </li>
           <li>
@@ -921,6 +921,18 @@
               </div>
             </div>
             <div class="ovw-header-actions">
+              <button type="button" class="ovw-circle-btn" id="ovw-btn-mute" title="Silenciar / Ativar som" aria-label="Silenciar som">
+                <svg id="ovw-icon-sound-on" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+                <svg id="ovw-icon-sound-off" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <line x1="23" y1="9" x2="17" y2="15"></line>
+                  <line x1="17" y1="9" x2="23" y2="15"></line>
+                </svg>
+              </button>
               <button type="button" class="ovw-circle-btn ovw-pause-btn" id="ovw-btn-pause" title="Pausar / Retomar" aria-label="Pausar story">
                 <svg id="ovw-icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                   <rect x="6" y="4" width="4.5" height="16" rx="1.5"></rect>
@@ -942,9 +954,9 @@
   <!-- Toast de Notificação -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="posters-data.js?v=105"></script>
-  <script src="reviews-fallback.js?v=105"></script>
-  <script src="wrapped.js?v=105"></script>
-  <script src="app.js?v=105"></script>
+  <script src="posters-data.js?v=108"></script>
+  <script src="reviews-fallback.js?v=108"></script>
+  <script src="wrapped.js?v=108"></script>
+  <script src="app.js?v=108"></script>
 </body>
 </html>
