@@ -2966,6 +2966,7 @@ function switchMainTab(tabName) {
 
     renderProfileView();
     loadLeaderboardFromCloud();
+    window.OvavatWrapped?.checkLaunchPopup();
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else {
     if (glider) glider.style.setProperty("--glider-idx", "0");
@@ -4250,6 +4251,7 @@ async function handleProfileAuthSubmit(e) {
 
     renderProfileView();
     loadLeaderboardFromCloud();
+    window.OvavatWrapped?.checkLaunchPopup();
   } catch (_) {
     showToast("Erro de conexão ao autenticar.");
   } finally {
@@ -4721,6 +4723,7 @@ function bindEvents() {
     saveProfileSession(null);
     renderProfileView();
     loadLeaderboardFromCloud();
+    window.OvavatWrapped?.checkLaunchPopup();
     showToast("Você saiu da conta.");
   });
 
@@ -5288,6 +5291,10 @@ async function initApp() {
     document.getElementById("game-view").classList.remove("hidden");
     renderCurrentPhase();
   }
+
+  // Inicializa o Cineminha Wrapped 2026 (libera automaticamente à meia-noite de 18/12 para usuários logados)
+  window.OvavatWrapped?.init();
+  window.OvavatWrapped?.checkLaunchPopup();
 }
 
 document.addEventListener("DOMContentLoaded", initApp);

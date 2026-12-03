@@ -30,12 +30,13 @@
   <link id="app-favicon" rel="icon" type="image/jpeg" href="assets/icon.jpg" />
   <link rel="apple-touch-icon" href="assets/icon.jpg" />
 
-  <!-- Inter como fallback para dispositivos sem SF Pro -->
+  <!-- Inter + Bricolage Grotesque (Wrapped 2026) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=101" />
+  <link rel="stylesheet" href="styles.css?v=105" />
+  <link rel="stylesheet" href="wrapped.css?v=105" />
 </head>
 <body>
   <!-- Fogos de Artifício de Ano Novo (30/12 a 01/01 — Fundo + Frente a cada 5s) -->
@@ -859,11 +860,91 @@
     </div>
   </div>
 
+  <!-- Modal: Convite do Wrapped 2026 (Aparece 1 vez a partir da meia-noite de 18/12 para usuários logados) -->
+  <div class="modal-backdrop hidden" id="modal-wrapped-2026">
+    <div class="ios-sheet wrapped-invite-sheet" role="dialog" aria-modal="true" aria-labelledby="wrapped-popup-title">
+      <div class="wrapped-invite-icon-wrap">
+        <img src="assets/icon.jpg" alt="Cineminha do Ovavat" />
+      </div>
+      <span class="wrapped-invite-badge">✨ Retrospectiva 2026</span>
+      <h2 class="wrapped-invite-title" id="wrapped-popup-title">Seu Wrapped 2026 chegou!</h2>
+      <p class="wrapped-invite-desc" id="wrapped-popup-desc">
+        Preparamos sua retrospectiva dos Cineminhas de 2026 com suas notas, traumas, alma gêmea e muito mais.
+      </p>
+      <div class="wrapped-invite-actions">
+        <button class="ios-btn-primary" id="btn-wrapped-open" type="button">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <polygon points="7,4 20,12 7,20"></polygon>
+          </svg>
+          <span>Ver meu Wrapped</span>
+        </button>
+        <button class="ios-btn-secondary" id="btn-wrapped-later" type="button">
+          Depois
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay Fullscreen: Ovavat Wrapped 2026 (9 Stories estilo Instagram) -->
+  <div id="ovw-overlay" class="ovw-overlay hidden" role="dialog" aria-modal="true" aria-label="Cineminha do Ovavat Wrapped 2026">
+    <div class="ovw-device">
+      <div class="ovw-bg" id="ovw-bg"></div>
+      <div class="ovw-poster-backdrop" id="ovw-poster-backdrop"></div>
+      <div class="ovw-graphic-layer">
+        <div class="ovw-ribbon ovw-ribbon-a" id="ovw-ribbon-a"></div>
+        <div class="ovw-ribbon ovw-ribbon-b" id="ovw-ribbon-b"></div>
+        <div class="ovw-ring-1" id="ovw-ring-1"></div>
+        <div class="ovw-ring-2" id="ovw-ring-2"></div>
+      </div>
+      <div class="ovw-grain"></div>
+
+      <!-- Carregamento do Wrapped -->
+      <section class="ovw-screen ovw-loading" id="ovw-loading-screen">
+        <img src="assets/icon.jpg" alt="Cineminha do Ovavat" class="ovw-brand-avatar" />
+        <div class="ovw-spinner"></div>
+        <div>
+          <h2 style="font-family:var(--ovw-font-display); font-size:1.22rem; font-weight:800; margin-bottom:4px;">Cineminha do Ovavat</h2>
+          <p style="font-size:0.84rem; color:var(--ovw-text-soft);">Preparando seu Wrapped 2026...</p>
+        </div>
+      </section>
+
+      <!-- Player de Stories -->
+      <section class="ovw-screen ovw-story-screen hidden" id="ovw-story-screen">
+        <div class="ovw-topbar">
+          <div class="ovw-progress-segments" id="ovw-progress-segments"></div>
+          <div class="ovw-header-row">
+            <div class="ovw-user-badge">
+              <img src="assets/icon.jpg" alt="Ovavat" class="ovw-mini-icon" />
+              <div class="ovw-user-text">
+                <span class="ovw-user-name" id="ovw-header-user">Usuário</span>
+                <span class="ovw-user-sub">Wrapped 2026</span>
+              </div>
+            </div>
+            <div class="ovw-header-actions">
+              <button type="button" class="ovw-circle-btn ovw-pause-btn" id="ovw-btn-pause" title="Pausar / Retomar" aria-label="Pausar story">
+                <svg id="ovw-icon-pause" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <rect x="6" y="4" width="4.5" height="16" rx="1.5"></rect>
+                  <rect x="13.5" y="4" width="4.5" height="16" rx="1.5"></rect>
+                </svg>
+                <svg id="ovw-icon-play" class="hidden" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="7,4 20,12 7,20"></polygon>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ovw-viewport" id="ovw-viewport"></div>
+      </section>
+    </div>
+  </div>
+
   <!-- Toast de Notificação -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="posters-data.js?v=101"></script>
-  <script src="reviews-fallback.js?v=101"></script>
-  <script src="app.js?v=101"></script>
+  <script src="posters-data.js?v=105"></script>
+  <script src="reviews-fallback.js?v=105"></script>
+  <script src="wrapped.js?v=105"></script>
+  <script src="app.js?v=105"></script>
 </body>
 </html>
