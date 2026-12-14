@@ -3983,6 +3983,15 @@ body.newyear-mode .app-shell {
   cursor: grabbing;
 }
 
+.rate-nota-posters-track {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 6px;
+  flex: 0 0 100%;
+  width: 100%;
+}
+
 .rate-nota-poster-slot {
   flex: 0 0 calc((100% - 30px) / 6);
   width: calc((100% - 30px) / 6);

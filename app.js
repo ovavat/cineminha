@@ -32,7 +32,7 @@ const STORAGE_KEYS = {
   POSTER_CACHE: "ovavat_poster_cache_v9_wikidata_ptbr",
   THEME: "ovavat_theme_v3_auto",
   PWA_DISMISSED_DATE: "ovavat_pwa_dismissed_v1",
-  FORM_MOVIE: "ovavat_form_movie_v2",
+  FORM_MOVIE: "ovavat_form_movie_v3",
   FORM_VOTER: "ovavat_form_voter_v2_popup",
   FORM_VOTED_MOVIE: "ovavat_form_voted_movie_v1",
   NY_INTRO_SEEN_YEAR: "ovavat_ny_intro_seen_year_v1"
@@ -63,7 +63,7 @@ const state = {
   profileSession: null, // { username, displayName, pinHash }
   userRankLabel: "—",  // Posição atual no ranking ("🥇 1º", "🥈 2º", "🥉 3º", "4º", etc.)
   authMode: "login",   // "login" | "register"
-  rateMovieTitle: "Férias Trocadas",
+  rateMovieTitle: "A Concepção",
   rateSelectedVoter: "Outre",
   rateFetchingMovie: false,
   posterMemoryCache: {},
@@ -2921,6 +2921,10 @@ function switchMainTab(tabName) {
   btnRate?.classList.remove("active");
   btnProfile?.classList.remove("active");
 
+  if (tabName !== "rate") {
+    cancelNotaPostersAutoScroll();
+  }
+
   if (tabName === "pokedex") {
     if (glider) glider.style.setProperty("--glider-idx", "1");
     btnPokedex?.classList.add("active");
@@ -3081,6 +3085,113 @@ function selectRateVoter(voterName, options = {}) {
   }
 }
 
+const notaPostersAutoScroll = {
+  delayTimer: null,
+  rafId: null,
+  container: null,
+  track: null,
+  currentPos: 0,
+  targetMaxScroll: 0,
+  lastTs: 0,
+  isTransforming: false
+};
+
+function cancelNotaPostersAutoScroll(handoffToScroll = true) {
+  if (notaPostersAutoScroll.delayTimer) {
+    clearTimeout(notaPostersAutoScroll.delayTimer);
+    notaPostersAutoScroll.delayTimer = null;
+  }
+  if (notaPostersAutoScroll.rafId) {
+    cancelAnimationFrame(notaPostersAutoScroll.rafId);
+    notaPostersAutoScroll.rafId = null;
+  }
+  if (notaPostersAutoScroll.isTransforming) {
+    const container = notaPostersAutoScroll.container;
+    const track = notaPostersAutoScroll.track;
+    const offset = notaPostersAutoScroll.currentPos;
+    notaPostersAutoScroll.isTransforming = false;
+    if (track) {
+      track.style.transform = "";
+      track.style.willChange = "";
+    }
+    if (handoffToScroll && container && offset > 0) {
+      container.scrollLeft = offset;
+    }
+  }
+}
+
+function scheduleNotaPostersAutoScroll(container) {
+  cancelNotaPostersAutoScroll(false);
+  if (!container) return;
+
+  // Aguarda 2 segundos antes de começar a deslizar suavemente na GPU (sub-pixel 60/120fps)
+  notaPostersAutoScroll.delayTimer = setTimeout(() => {
+    notaPostersAutoScroll.delayTimer = null;
+
+    if (state.activeTab !== "rate") return;
+    const track = container.querySelector(".rate-nota-posters-track");
+    if (!track) return;
+
+    // Mede o scroll máximo real antes de aplicar qualquer transform
+    const maxScroll = container.scrollWidth - container.clientWidth;
+    if (maxScroll <= 2) return;
+
+    notaPostersAutoScroll.container = container;
+    notaPostersAutoScroll.track = track;
+    notaPostersAutoScroll.currentPos = container.scrollLeft;
+    notaPostersAutoScroll.targetMaxScroll = maxScroll;
+    notaPostersAutoScroll.lastTs = performance.now();
+    notaPostersAutoScroll.isTransforming = true;
+
+    // Transfere a posição inicial para transform GPU para animação sub-pixel sem "degraus" de 1px
+    if (container.scrollLeft > 0) {
+      container.scrollLeft = 0;
+    }
+    track.style.willChange = "transform";
+    track.style.transform = `translate3d(${-notaPostersAutoScroll.currentPos}px, 0, 0)`;
+
+    const SPEED_PX_PER_SEC = 20;
+
+    function step(now) {
+      if (state.activeTab !== "rate" || !notaPostersAutoScroll.isTransforming) {
+        cancelNotaPostersAutoScroll(true);
+        return;
+      }
+
+      // Se o scroll nativo mexeu externamente, entrega o controle ao usuário
+      if (container.scrollLeft > 1) {
+        const extra = container.scrollLeft;
+        container.scrollLeft = 0;
+        notaPostersAutoScroll.currentPos = Math.min(
+          notaPostersAutoScroll.targetMaxScroll,
+          notaPostersAutoScroll.currentPos + extra
+        );
+        cancelNotaPostersAutoScroll(true);
+        return;
+      }
+
+      const dtSec = Math.min(0.05, Math.max(0, (now - notaPostersAutoScroll.lastTs) / 1000));
+      notaPostersAutoScroll.lastTs = now;
+      notaPostersAutoScroll.currentPos = Math.min(
+        notaPostersAutoScroll.targetMaxScroll,
+        notaPostersAutoScroll.currentPos + SPEED_PX_PER_SEC * dtSec
+      );
+
+      track.style.transform = `translate3d(${-notaPostersAutoScroll.currentPos}px, 0, 0)`;
+
+      if (notaPostersAutoScroll.currentPos >= notaPostersAutoScroll.targetMaxScroll - 0.1) {
+        notaPostersAutoScroll.currentPos = notaPostersAutoScroll.targetMaxScroll;
+        cancelNotaPostersAutoScroll(true);
+        return;
+      }
+
+      notaPostersAutoScroll.rafId = requestAnimationFrame(step);
+    }
+
+    notaPostersAutoScroll.rafId = requestAnimationFrame(step);
+  }, 2000);
+}
+
 function renderRateNotaPosters(gradeVal, forceRebuild = false) {
   const wrap = document.getElementById("rate-nota-posters-wrap");
   const container = document.getElementById("rate-nota-posters-row");
@@ -3088,6 +3199,7 @@ function renderRateNotaPosters(gradeVal, forceRebuild = false) {
 
   const voter = state.rateSelectedVoter || "Outre";
   if (!voter || voter === "Outre") {
+    cancelNotaPostersAutoScroll();
     state.lastNotaPostersKey = "";
     wrap.classList.add("hidden");
     container.innerHTML = "";
@@ -3106,7 +3218,7 @@ function renderRateNotaPosters(gradeVal, forceRebuild = false) {
   if (
     !forceRebuild &&
     state.lastNotaPostersKey === renderKey &&
-    container.children.length >= 6
+    container.querySelector(".rate-nota-posters-track")?.children.length >= 6
   ) {
     return;
   }
@@ -3120,9 +3232,10 @@ function renderRateNotaPosters(gradeVal, forceRebuild = false) {
 
   wrap.classList.remove("hidden");
 
-  const totalSlots = Math.max(6, pool.length);
-  const fragment = document.createDocumentFragment();
+  const track = document.createElement("div");
+  track.className = "rate-nota-posters-track";
 
+  const totalSlots = Math.max(6, pool.length);
   for (let slotIdx = 0; slotIdx < totalSlots; slotIdx++) {
     const movieName = pool[slotIdx];
     const slot = document.createElement("div");
@@ -3157,13 +3270,20 @@ function renderRateNotaPosters(gradeVal, forceRebuild = false) {
       slot.setAttribute("aria-hidden", "true");
     }
 
-    fragment.appendChild(slot);
+    track.appendChild(slot);
   }
 
-  container.replaceChildren(fragment);
+  cancelNotaPostersAutoScroll(false);
+  container.replaceChildren(track);
   container.scrollLeft = 0;
   if (window.scrollY !== savedWindowScrollY) {
     window.scrollTo(0, savedWindowScrollY);
+  }
+
+  if (pool.length > 6) {
+    scheduleNotaPostersAutoScroll(container);
+  } else {
+    cancelNotaPostersAutoScroll(false);
   }
 }
 
@@ -3233,14 +3353,14 @@ function getVotedFormMovie() {
 
 function isCurrentRateMovieVoted() {
   if (RATE_TEST_PREVIEW_UNLOCK) return false;
-  const currentMovie = (state.rateMovieTitle || "Férias Trocadas").trim();
+  const currentMovie = (state.rateMovieTitle || "A Concepção").trim();
   const votedMovie = getVotedFormMovie();
   return Boolean(currentMovie && votedMovie && currentMovie === votedMovie);
 }
 
 function isCurrentRateMovieExpired() {
   if (RATE_TEST_PREVIEW_UNLOCK) return false;
-  const currentMovie = (state.rateMovieTitle || "Férias Trocadas").trim();
+  const currentMovie = (state.rateMovieTitle || "A Concepção").trim();
   if (!currentMovie || !Array.isArray(state.allMovies)) return false;
   const movieObj = state.allMovies.find(m => getMovieTitle(m) === currentMovie);
   if (!movieObj || typeof movieObj.firstTs !== "number" || !Number.isFinite(movieObj.firstTs)) {
@@ -3302,7 +3422,7 @@ function markRateMovieVoted(movieTitle) {
 }
 
 function renderRateMovieView() {
-  const movieName = state.rateMovieTitle || "Férias Trocadas";
+  const movieName = state.rateMovieTitle || "A Concepção";
   const titleEl = document.getElementById("rate-movie-title");
   const imgEl = document.getElementById("rate-dvd-img");
   const boxEl = document.getElementById("rate-dvd-box");
@@ -3428,23 +3548,23 @@ async function syncFormMovieFromGoogleForms() {
 
   try {
     let detectedMovie = null;
-    const formUrlWithBust = `${GOOGLE_FORM_VIEW_URL}?_t=${Math.floor(Date.now() / 60000)}`;
+    // Cache-buster a cada 30s para impedir que proxies/CDNs devolvam o filme da semana passada
+    const formUrlWithBust = `${GOOGLE_FORM_VIEW_URL}?_t=${Math.floor(Date.now() / 30000)}`;
     const enc = encodeURIComponent(formUrlWithBust);
-    const encPlain = encodeURIComponent(GOOGLE_FORM_VIEW_URL);
 
-    // Tentativa 1: api.cors.lol (rápido e sem bloqueio para docs.google.com)
+    // Tentativa 1: r.jina.ai COM cache-buster (força leitura ao vivo do Google Forms sem cache antigo)
     try {
-      const res1 = await fetchWithTimeout(`https://api.cors.lol/?url=${encPlain}`, 4500);
+      const res1 = await fetchWithTimeout(`https://r.jina.ai/${formUrlWithBust}`, 7500);
       if (res1.ok) {
         const text1 = await res1.text();
         detectedMovie = parseMovieFromFormText(text1);
       }
     } catch (_) {}
 
-    // Tentativa 2: r.jina.ai
+    // Tentativa 2: allorigins raw
     if (!detectedMovie) {
       try {
-        const res2 = await fetchWithTimeout(`https://r.jina.ai/${GOOGLE_FORM_VIEW_URL}`, 4500);
+        const res2 = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}`, 5500);
         if (res2.ok) {
           const text2 = await res2.text();
           detectedMovie = parseMovieFromFormText(text2);
@@ -3452,23 +3572,12 @@ async function syncFormMovieFromGoogleForms() {
       } catch (_) {}
     }
 
-    // Tentativa 3: allorigins raw
+    // Tentativa 3: allorigins JSON
     if (!detectedMovie) {
       try {
-        const res3 = await fetchWithTimeout(`https://api.allorigins.win/raw?url=${enc}`, 4500);
+        const res3 = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}`, 5500);
         if (res3.ok) {
-          const text3 = await res3.text();
-          detectedMovie = parseMovieFromFormText(text3);
-        }
-      } catch (_) {}
-    }
-
-    // Tentativa 4: allorigins JSON
-    if (!detectedMovie) {
-      try {
-        const res4 = await fetchWithTimeout(`https://api.allorigins.win/get?url=${enc}`, 4500);
-        if (res4.ok) {
-          const data = await res4.json();
+          const data = await res3.json();
           detectedMovie = parseMovieFromFormText(data && data.contents);
         }
       } catch (_) {}
@@ -3501,7 +3610,7 @@ async function handleRateFormSubmit(e) {
     return;
   }
 
-  const movieTitle = state.rateMovieTitle || "Férias Trocadas";
+  const movieTitle = state.rateMovieTitle || "A Concepção";
   const nota = document.getElementById("rate-slider-nota")?.value ?? "0";
   const riso = document.getElementById("rate-slider-riso")?.value ?? "0";
   const lacre = document.getElementById("rate-slider-lacre")?.value ?? "0";
@@ -4673,7 +4782,12 @@ function bindEvents() {
     let startX = 0;
     let scrollStart = 0;
 
+    // Qualquer interação do usuário (toque, clique/arraste ou scroll/trackpad) interrompe o movimento automático
+    notaPostersRow.addEventListener("touchstart", cancelNotaPostersAutoScroll, { passive: true });
+    notaPostersRow.addEventListener("wheel", cancelNotaPostersAutoScroll, { passive: true });
+
     notaPostersRow.addEventListener("pointerdown", e => {
+      cancelNotaPostersAutoScroll();
       if (e.pointerType !== "mouse" || e.button !== 0) return;
       isDown = true;
       startX = e.clientX;
