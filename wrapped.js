@@ -1760,7 +1760,7 @@
       if (!isWrappedSeasonActive()) return;
       const ctx = resolveLoggedInWrappedContext();
       if (!ctx) {
-        notify("Entre na sua conta na aba Perfil para ver seu Wrapped 2026!");
+        notify("Entre na sua conta pelo ícone de perfil no topo para ver seu Wrapped 2026!");
         return;
       }
       openWrappedOverlay();

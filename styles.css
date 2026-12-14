@@ -371,27 +371,37 @@ html, body {
   color: var(--ios-yellow-text);
 }
 
-.btn-another-review {
+.nav-circle-btn.btn-another-review,
+[data-theme="light"] .nav-circle-btn.btn-another-review {
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  border: none;
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+  border: 1px solid rgba(234, 179, 8, 0.36);
+  background: var(--ios-yellow-tint);
+  color: var(--ios-yellow-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
+  transition: transform 0.12s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, opacity 0.16s ease;
 }
 
-[data-theme="light"] .btn-another-review {
-  background: rgba(118, 118, 128, 0.12);
-}
-
-.btn-another-review:hover:not(:disabled) {
+[data-theme="dark"] .nav-circle-btn.btn-another-review {
   background: var(--ios-yellow-tint);
+  border-color: rgba(255, 214, 10, 0.38);
   color: var(--ios-yellow-text);
+}
+
+.nav-circle-btn.btn-another-review:hover:not(:disabled),
+[data-theme="light"] .nav-circle-btn.btn-another-review:hover:not(:disabled) {
+  background: rgba(234, 179, 8, 0.28);
+  border-color: rgba(234, 179, 8, 0.55);
+  color: var(--ios-yellow-text);
+}
+
+[data-theme="dark"] .nav-circle-btn.btn-another-review:hover:not(:disabled) {
+  background: rgba(255, 214, 10, 0.28);
+  border-color: rgba(255, 214, 10, 0.58);
 }
 
 .btn-another-review:active:not(:disabled) {
@@ -3225,9 +3235,87 @@ html, body {
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--ios-red);
-  background: var(--bg-card);
+  background: var(--ios-red-tint);
+  border: 1px solid rgba(255, 59, 48, 0.24);
+  box-shadow: none;
+}
+
+/* Botão de Perfil no topo + Pop-up de Login / Desconectar */
+.nav-profile-btn {
+  position: relative;
+}
+
+.profile-modal-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-modal-auth,
+.profile-modal-connected {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profile-modal-sub {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  line-height: 1.42;
+  margin-top: -4px;
+}
+
+.profile-modal-account-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--bg-secondary);
   border: 0.5px solid var(--border-card);
-  box-shadow: var(--shadow-card);
+}
+
+.profile-modal-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-modal-account-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.profile-modal-displayname {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-modal-username {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.profile-modal-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ios-green);
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px var(--ios-green-tint);
 }
 
 .profile-section-title {
@@ -3375,6 +3463,135 @@ html, body {
 
 .leaderboard-scoring-legend .legend-dot {
   opacity: 0.6;
+}
+
+/* Badge de Troféus (títulos de Funcionário do Mês) no Ranking */
+.leaderboard-trophy-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  background: rgba(245, 179, 1, 0.16);
+  color: #B45309;
+  border: 0.5px solid rgba(245, 179, 1, 0.42);
+}
+
+[data-theme="dark"] .leaderboard-trophy-badge {
+  background: rgba(255, 214, 10, 0.16);
+  color: #FFD60A;
+  border-color: rgba(255, 214, 10, 0.36);
+}
+
+/* Card container dos meses abaixo da tabela do Ranking */
+.eotm-card {
+  padding: 14px;
+}
+
+.eotm-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.eotm-plaque {
+  position: relative;
+  border-radius: 16px;
+  padding: 13px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 5px;
+  background: linear-gradient(155deg, rgba(255, 206, 52, 0.14) 0%, rgba(245, 158, 11, 0.06) 100%);
+  border: 1px solid rgba(245, 179, 1, 0.38);
+  box-shadow: 0 4px 14px -6px rgba(245, 158, 11, 0.25);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .eotm-plaque {
+  background: linear-gradient(155deg, rgba(255, 214, 10, 0.14) 0%, rgba(217, 119, 6, 0.08) 100%);
+  border-color: rgba(251, 191, 36, 0.36);
+  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.5);
+}
+
+.eotm-plaque.is-ongoing {
+  background: var(--bg-secondary);
+  border: 1px dashed var(--accent-border);
+  box-shadow: none;
+}
+
+.eotm-month-tag {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #B45309;
+  background: rgba(245, 179, 1, 0.16);
+  padding: 3px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .eotm-month-tag {
+  color: #FFD60A;
+  background: rgba(255, 214, 10, 0.15);
+}
+
+.eotm-plaque.is-ongoing .eotm-month-tag {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.eotm-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  margin: 3px 0 1px;
+  background: linear-gradient(145deg, rgba(255, 214, 10, 0.28), rgba(245, 158, 11, 0.14));
+  border: 1.5px solid rgba(245, 179, 1, 0.45);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+}
+
+.eotm-plaque.is-ongoing .eotm-emblem {
+  background: var(--bg-card);
+  border: 1.5px solid var(--border-card);
+  box-shadow: none;
+  font-size: 1.15rem;
+}
+
+.eotm-winner-name {
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.eotm-plaque.is-ongoing .eotm-winner-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.eotm-winner-score {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.eotm-plaque.is-ongoing .eotm-winner-score {
+  color: var(--text-tertiary);
+  font-weight: 600;
 }
 
 /* ============================================================================

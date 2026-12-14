@@ -11,6 +11,12 @@ const TOTAL_PHASES = 5;
 const LAUNCH_DATE_STR = "2026-11-15"; // Desafio #1 oficial do Cineminha do Ovavat (histórico do beta anterior removido)
 const COLLECTION_START_DATE = "2026-11-15"; // Só considera partidas/filmes/acertos/streak a partir do Desafio #1
 const HINT_HALF_POINT_START_DATE = "2026-11-20"; // A partir de 20/11, acertos amarelos (2ª dica) valem 0.5 ponto no ranking
+const DOUBLE_SCORING_START_DATE = "2027-01-01"; // A partir de 01/01/2027, ranking reseta todo mês e vale 2 pts (1ª dica) / 1 pt (2ª dica)
+const FIRST_RANKING_SEASON = "2026-12"; // Dia 1 (15/11/2026) até 31/12/2026 conta como Dezembro 2026
+const PT_MONTH_NAMES_FULL = [
+  "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+  "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"
+];
 const MOVIE_LIMIT_RULE_START_DATE = "2026-11-24"; // A partir de 24/11, um filme não pode aparecer >2x no mês nem como alternativa após 2x
 const MAX_MOVIE_ANSWERS_PER_MONTH = 2;
 
@@ -1894,6 +1900,119 @@ function sanitizePokedexMap(rawPokedex) {
   return clean;
 }
 
+function getRankingSeasonKey(dateIso) {
+  const s = String(dateIso || "").trim();
+  if (!s || s <= "2026-12-31") {
+    return FIRST_RANKING_SEASON; // 15/11/2026 até 31/12/2026 = Dezembro 2026
+  }
+  return s.slice(0, 7); // YYYY-MM a partir de Janeiro 2027
+}
+
+function formatSeasonFullLabel(seasonKey) {
+  const m = String(seasonKey || FIRST_RANKING_SEASON).match(/^(\d{4})-(\d{2})$/);
+  if (!m) return "Dezembro 2026";
+  const year = Number(m[1]);
+  const monthIdx = Math.min(11, Math.max(0, Number(m[2]) - 1));
+  return `${PT_MONTH_NAMES_FULL[monthIdx]} ${year}`;
+}
+
+function getSeasonEndBrDate(seasonKey) {
+  const m = String(seasonKey || FIRST_RANKING_SEASON).match(/^(\d{4})-(\d{2})$/);
+  if (!m) return "31/12";
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return `${String(lastDay).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
+}
+
+function listRankingSeasonsDesc(currentSeasonKey) {
+  const cur = String(currentSeasonKey || FIRST_RANKING_SEASON);
+  const mStart = FIRST_RANKING_SEASON.match(/^(\d{4})-(\d{2})$/);
+  const mCur = cur.match(/^(\d{4})-(\d{2})$/);
+  if (!mStart || !mCur || cur <= FIRST_RANKING_SEASON) {
+    return [FIRST_RANKING_SEASON];
+  }
+
+  let y = Number(mStart[1]);
+  let mo = Number(mStart[2]);
+  const endY = Number(mCur[1]);
+  const endMo = Number(mCur[2]);
+  const list = [];
+
+  while (y < endY || (y === endY && mo <= endMo)) {
+    list.push(`${y}-${String(mo).padStart(2, "0")}`);
+    mo += 1;
+    if (mo > 12) {
+      mo = 1;
+      y += 1;
+    }
+    if (list.length > 120) break;
+  }
+  return list.reverse();
+}
+
+function computeDayRankingPoints(dt, dayScore, hintsUsed) {
+  const sc = Math.min(5, Math.max(0, Math.round(Number(dayScore) || 0)));
+  const hints = Math.min(sc, Math.max(0, Math.round(Number(hintsUsed) || 0)));
+  if (dt < HINT_HALF_POINT_START_DATE) {
+    return sc; // Antes de 20/11/2026: 1 pt por acerto
+  }
+  if (dt < DOUBLE_SCORING_START_DATE) {
+    return sc - hints * 0.5; // 20/11/2026 até 31/12/2026: 1 pt (1ª dica) / 0.5 pt (2ª dica)
+  }
+  return sc * 2 - hints; // A partir de 01/01/2027: 2 pts (1ª dica) / 1 pt (2ª dica)
+}
+
+function buildMonthlyHistorySummary(cleanHist, existingMonthly) {
+  const summary = {};
+
+  // Preserva meses já arquivados anteriormente no perfil do usuário
+  if (existingMonthly && typeof existingMonthly === "object") {
+    for (const [seasonKey, info] of Object.entries(existingMonthly)) {
+      if (!/^\d{4}-\d{2}$/.test(seasonKey) || !info || typeof info !== "object") continue;
+      summary[seasonKey] = {
+        points: Math.round((Number(info.points) || 0) * 2) / 2,
+        games: Math.max(0, Math.round(Number(info.games) || 0)),
+        correct: Math.max(0, Math.round(Number(info.correct) || 0)),
+        hintsUsed: Math.max(0, Math.round(Number(info.hintsUsed) || 0))
+      };
+    }
+  }
+
+  // Recalcula de forma exata a partir do histórico diário completo preservado
+  const computed = {};
+  for (const [dt, entry] of Object.entries(cleanHist || {})) {
+    const seasonKey = getRankingSeasonKey(dt);
+    if (!computed[seasonKey]) {
+      computed[seasonKey] = { points: 0, games: 0, correct: 0, hintsUsed: 0 };
+    }
+    const sc = Math.min(5, Math.max(0, Math.round(Number(entry.score) || 0)));
+    const hints =
+      typeof entry.hintsUsed === "number"
+        ? Math.min(sc, Math.max(0, Math.round(entry.hintsUsed)))
+        : 0;
+    computed[seasonKey].points += computeDayRankingPoints(dt, sc, hints);
+    computed[seasonKey].games += 1;
+    computed[seasonKey].correct += sc;
+    computed[seasonKey].hintsUsed += hints;
+  }
+
+  for (const [seasonKey, data] of Object.entries(computed)) {
+    const pts = Math.round(data.points * 2) / 2;
+    const prev = summary[seasonKey];
+    if (!prev || data.games >= prev.games || pts >= prev.points) {
+      summary[seasonKey] = {
+        points: pts,
+        games: data.games,
+        correct: data.correct,
+        hintsUsed: data.hintsUsed
+      };
+    }
+  }
+
+  return summary;
+}
+
 function sanitizeStatsObject(rawStats) {
   const st = rawStats && typeof rawStats === "object" ? { ...rawStats } : {};
   const rawHist = st.history && typeof st.history === "object" ? st.history : {};
@@ -1958,6 +2077,8 @@ function sanitizeStatsObject(rawStats) {
       ? st.formVotedMovie.trim()
       : null;
 
+  const monthlyHistory = buildMonthlyHistorySummary(cleanHist, st.monthlyHistory);
+
   return {
     played,
     totalCorrect,
@@ -1966,6 +2087,7 @@ function sanitizeStatsObject(rawStats) {
     lastCompletedDate,
     distribution: dist,
     history: cleanHist,
+    monthlyHistory,
     formVoterPicked,
     formVotedMovie
   };
@@ -1986,6 +2108,7 @@ function getStats() {
     lastCompletedDate: null,
     distribution: [0, 0, 0, 0, 0, 0],
     history: {},
+    monthlyHistory: {},
     formVoterPicked: null,
     formVotedMovie: null
   };
@@ -4118,8 +4241,13 @@ function mergeCloudAndLocalData(cloudRow) {
     resolvedVotedMovie = curFormMovie;
   }
 
+  const mergedMonthlyHistory = {
+    ...(cloudStats.monthlyHistory || {}),
+    ...(localStats.monthlyHistory || {})
+  };
   const mergedStats = sanitizeStatsObject({
     history: mergedHistory,
+    monthlyHistory: mergedMonthlyHistory,
     formVoterPicked: resolvedFormVoter,
     formVotedMovie: resolvedVotedMovie
   });
@@ -4360,6 +4488,7 @@ async function handleProfileAuthSubmit(e) {
 
     renderProfileView();
     loadLeaderboardFromCloud();
+    document.getElementById("modal-profile-auth")?.classList.add("hidden");
     window.OvavatWrapped?.checkLaunchPopup();
   } catch (_) {
     showToast("Erro de conexão ao autenticar.");
@@ -4371,23 +4500,32 @@ async function handleProfileAuthSubmit(e) {
 function renderProfileView() {
   const authCard = document.getElementById("profile-auth-card");
   const userCard = document.getElementById("profile-user-card");
+  const modalTitleEl = document.getElementById("profile-modal-title");
+  const modalDisplayNameEl = document.getElementById("profile-modal-displayname");
+  const modalUsernameEl = document.getElementById("profile-modal-username");
+  const navProfileBtn = document.getElementById("btn-profile-modal");
   const connectedPill = document.getElementById("profile-connected-pill");
   const connectedUsernameEl = document.getElementById("profile-connected-username");
   const logoutTextEl = document.getElementById("btn-profile-logout-text");
-  if (!authCard || !userCard) return;
 
   if (!state.profileSession || !state.profileSession.username) {
-    authCard.classList.remove("hidden");
-    userCard.classList.add("hidden");
+    authCard?.classList.remove("hidden");
+    userCard?.classList.add("hidden");
     connectedPill?.classList.add("hidden");
+    navProfileBtn?.classList.remove("is-logged-in");
+    if (modalTitleEl) modalTitleEl.textContent = "Seu Perfil";
     return;
   }
 
-  authCard.classList.add("hidden");
-  userCard.classList.remove("hidden");
+  authCard?.classList.add("hidden");
+  userCard?.classList.remove("hidden");
   connectedPill?.classList.remove("hidden");
+  navProfileBtn?.classList.add("is-logged-in");
 
-  const { username } = state.profileSession;
+  const { username, displayName } = state.profileSession;
+  if (modalTitleEl) modalTitleEl.textContent = "Sua Conta";
+  if (modalDisplayNameEl) modalDisplayNameEl.textContent = displayName || username;
+  if (modalUsernameEl) modalUsernameEl.textContent = `@${username}`;
   if (connectedUsernameEl) {
     connectedUsernameEl.textContent = `@${username}`;
   }
@@ -4398,6 +4536,33 @@ function renderProfileView() {
 
 async function loadLeaderboardFromCloud() {
   const listEl = document.getElementById("leaderboard-list");
+  const monthEyebrowEl = document.getElementById("ranking-month-eyebrow");
+  const legendEl = document.getElementById("leaderboard-scoring-legend");
+  const eotmGridEl = document.getElementById("eotm-grid");
+
+  const refTodayIso = state.todayStr || getBrazilDateParts().iso;
+  const currentSeasonKey = getRankingSeasonKey(refTodayIso);
+  const allSeasonsDesc = listRankingSeasonsDesc(currentSeasonKey);
+  const pastSeasonsDesc = allSeasonsDesc.filter(s => s < currentSeasonKey);
+
+  if (monthEyebrowEl) {
+    monthEyebrowEl.textContent = formatSeasonFullLabel(currentSeasonKey);
+  }
+  if (legendEl) {
+    if (currentSeasonKey >= "2027-01") {
+      legendEl.innerHTML = `
+        <span>🟩 2 pts (1ª dica)</span>
+        <span class="legend-dot">•</span>
+        <span>🟨 1 pt (2ª dica)</span>
+      `;
+    } else {
+      legendEl.innerHTML = `
+        <span>🟩 1 pt (1ª dica)</span>
+        <span class="legend-dot">•</span>
+        <span>🟨 0.5 pt (2ª dica)</span>
+      `;
+    }
+  }
 
   try {
     const url = `${SUPABASE_URL}/rest/v1/profiles?select=username,display_name,stats,daily_progress,pokedex,updated_at&limit=50`;
@@ -4409,27 +4574,41 @@ async function loadLeaderboardFromCloud() {
     const rows = await res.json();
     if (!Array.isArray(rows) || rows.length === 0) {
       if (listEl) {
-        listEl.innerHTML = `<p class="leaderboard-empty">Crie sua conta acima para inaugurar o ranking da galera!</p>`;
+        listEl.innerHTML = `<p class="leaderboard-empty">Entre na sua conta pelo ícone de perfil no topo para inaugurar o ranking da galera!</p>`;
       }
       return;
     }
 
-    const computeRowRankingEntry = (r) => {
+    const computeRowSeasons = (r) => {
       const st = sanitizeStatsObject(r.stats);
       const pk = sanitizePokedexMap(r.pokedex);
       const dvds = Object.keys(pk).length;
       const histEntries = st.history ? Object.entries(st.history) : [];
 
-      let rankingPoints = 0;
+      const seasonMap = {};
+
+      // Começa com qualquer histórico mensal já arquivado no perfil
+      if (st.monthlyHistory && typeof st.monthlyHistory === "object") {
+        for (const [sKey, sVal] of Object.entries(st.monthlyHistory)) {
+          seasonMap[sKey] = {
+            points: Math.round((Number(sVal.points) || 0) * 2) / 2,
+            games: Math.max(0, Math.round(Number(sVal.games) || 0)),
+            hintsUsed: Math.max(0, Math.round(Number(sVal.hintsUsed) || 0))
+          };
+        }
+      }
+
+      // Recalcula de forma exata a partir de cada dia salvo em stats.history (usando fallback de daily_progress/pokedex para hints antigos)
+      const computedSeasons = {};
       if (histEntries.length > 0) {
         for (const [dt, entry] of histEntries) {
+          const sKey = getRankingSeasonKey(dt);
+          if (!computedSeasons[sKey]) {
+            computedSeasons[sKey] = { points: 0, games: 0, hintsUsed: 0 };
+          }
           const dayScore = Math.min(5, Math.max(0, Math.round(Number(entry.score) || 0)));
-          if (dt < HINT_HALF_POINT_START_DATE) {
-            // Antes de 20/11, todos os acertos (verdes ou amarelos) continuam valendo 1 ponto
-            rankingPoints += dayScore;
-          } else {
-            // A partir de 20/11, acertos amarelos (2ª dica) valem 0.5 ponto
-            let hints = 0;
+          let hints = 0;
+          if (dt >= HINT_HALF_POINT_START_DATE) {
             if (typeof entry.hintsUsed === "number") {
               hints = entry.hintsUsed;
             } else if (
@@ -4444,29 +4623,44 @@ async function loadLeaderboardFromCloud() {
               ).length;
             }
             hints = Math.min(dayScore, Math.max(0, hints));
-            rankingPoints += dayScore - hints * 0.5;
+          }
+          computedSeasons[sKey].points += computeDayRankingPoints(dt, dayScore, hints);
+          computedSeasons[sKey].games += 1;
+          computedSeasons[sKey].hintsUsed += hints;
+        }
+        for (const [sKey, sData] of Object.entries(computedSeasons)) {
+          const pts = Math.round(sData.points * 2) / 2;
+          const prev = seasonMap[sKey];
+          if (!prev || sData.games >= prev.games || pts >= prev.points) {
+            seasonMap[sKey] = {
+              points: pts,
+              games: sData.games,
+              hintsUsed: sData.hintsUsed
+            };
           }
         }
-        rankingPoints = Math.round(rankingPoints * 2) / 2;
-      } else {
-        rankingPoints = dvds;
+      } else if (!seasonMap[FIRST_RANKING_SEASON] && dvds > 0) {
+        seasonMap[FIRST_RANKING_SEASON] = { points: dvds, games: 0, hintsUsed: 0 };
       }
 
-      const streak = st.currentStreak || 0;
+      const currentData = seasonMap[currentSeasonKey] || { points: 0, games: 0, hintsUsed: 0 };
       return {
         username: r.username,
         displayName: r.display_name || r.username,
-        streak,
+        streak: st.currentStreak || 0,
         dvds,
-        totalCorrect: rankingPoints
+        seasonMap,
+        totalCorrect: currentData.points,
+        currentHints: currentData.hintsUsed,
+        titles: 0
       };
     };
 
     const parsed = rows.map(r => {
-      // Se for o usuário logado, garante usar os dados locais mais recentes (caso tenha acabado de terminar o jogo)
+      // Para o usuário logado, garante usar os dados locais mais recentes (caso tenha acabado de jogar)
       if (state.profileSession && state.profileSession.username === r.username) {
-        const cloudEntry = computeRowRankingEntry(r);
-        const localEntry = computeRowRankingEntry({
+        const cloudEntry = computeRowSeasons(r);
+        const localEntry = computeRowSeasons({
           username: r.username,
           display_name: state.profileSession.displayName || r.display_name || r.username,
           stats: getStats(),
@@ -4478,11 +4672,49 @@ async function loadLeaderboardFromCloud() {
         });
         return localEntry.totalCorrect >= cloudEntry.totalCorrect ? localEntry : cloudEntry;
       }
-      return computeRowRankingEntry(r);
+      return computeRowSeasons(r);
     });
 
+    // Calcula campeões de todos os meses já encerrados e conta os troféus de cada jogador
+    const championsBySeason = new Map();
+    const trophyCounts = new Map();
+
+    for (const sKey of pastSeasonsDesc) {
+      const contenders = parsed
+        .map(p => {
+          const s = p.seasonMap[sKey] || { points: 0, games: 0, hintsUsed: 0 };
+          return {
+            username: p.username,
+            displayName: p.displayName,
+            points: s.points,
+            games: s.games,
+            hintsUsed: s.hintsUsed,
+            streak: p.streak
+          };
+        })
+        .filter(c => c.points > 0)
+        .sort((a, b) => {
+          if (b.points !== a.points) return b.points - a.points;
+          if (a.hintsUsed !== b.hintsUsed) return a.hintsUsed - b.hintsUsed;
+          if (b.games !== a.games) return b.games - a.games;
+          return b.streak - a.streak;
+        });
+
+      if (contenders.length > 0) {
+        const winner = contenders[0];
+        championsBySeason.set(sKey, winner);
+        trophyCounts.set(winner.username, (trophyCounts.get(winner.username) || 0) + 1);
+      }
+    }
+
+    parsed.forEach(p => {
+      p.titles = trophyCounts.get(p.username) || 0;
+    });
+
+    // Ordena o ranking do mês atual
     parsed.sort((a, b) => {
       if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
+      if (a.currentHints !== b.currentHints) return a.currentHints - b.currentHints;
       return b.streak - a.streak;
     });
 
@@ -4495,7 +4727,7 @@ async function loadLeaderboardFromCloud() {
         currentRank = idx + 1;
       }
       const isMe = state.profileSession && state.profileSession.username === p.username;
-      const isFirst = currentRank === 1;
+      const isFirst = currentRank === 1 && p.totalCorrect > 0;
       const rankBadge = currentRank === 1 ? "🥇" : currentRank === 2 ? "🥈" : currentRank === 3 ? "🥉" : `${currentRank}º`;
       if (isMe) {
         foundMyRankLabel = `${currentRank}º`;
@@ -4511,6 +4743,7 @@ async function loadLeaderboardFromCloud() {
             <div class="leaderboard-meta-row">
               <span class="leaderboard-streak-badge" title="Streak ativa">🔥 ${p.streak}</span>
               <span class="leaderboard-streak-badge" title="DVDs colecionados">💿 ${p.dvds}</span>
+              ${p.titles > 0 ? `<span class="leaderboard-trophy-badge" title="Títulos de Funcionário do Mês">🏆 ${p.titles}</span>` : ""}
             </div>
           </div>
           <div class="leaderboard-badges">
@@ -4521,9 +4754,45 @@ async function loadLeaderboardFromCloud() {
       }
     });
 
-    // Se a pessoa não estiver logada, estima a posição comparando os pontos locais com a tabela
+    // Renderiza os cards de cada mês abaixo da tabela do Ranking (só aparece a partir de Janeiro 2027)
+    const eotmCardEl = document.getElementById("eotm-card");
+    if (eotmCardEl && eotmGridEl) {
+      if (pastSeasonsDesc.length === 0) {
+        eotmCardEl.classList.add("hidden");
+        eotmGridEl.innerHTML = "";
+      } else {
+        eotmCardEl.classList.remove("hidden");
+        eotmGridEl.innerHTML = "";
+        for (const sKey of allSeasonsDesc) {
+          const monthTitle = formatSeasonFullLabel(sKey);
+          const card = document.createElement("div");
+          if (sKey === currentSeasonKey) {
+            card.className = "eotm-plaque is-ongoing";
+            card.innerHTML = `
+              <span class="eotm-month-tag">${escapeHtml(monthTitle)}</span>
+              <div class="eotm-emblem">⏳</div>
+              <span class="eotm-winner-name">Em andamento</span>
+              <span class="eotm-winner-score">Encerra em ${getSeasonEndBrDate(sKey)}</span>
+            `;
+          } else {
+            const champ = championsBySeason.get(sKey);
+            if (!champ) continue;
+            card.className = "eotm-plaque";
+            card.innerHTML = `
+              <span class="eotm-month-tag">${escapeHtml(monthTitle)}</span>
+              <div class="eotm-emblem">🏆</div>
+              <span class="eotm-winner-name">${escapeHtml(champ.displayName)}</span>
+              <span class="eotm-winner-score">🎯 ${champ.points} pts</span>
+            `;
+          }
+          eotmGridEl.appendChild(card);
+        }
+      }
+    }
+
+    // Se a pessoa não estiver logada, estima a posição comparando os pontos locais do mês atual com a tabela
     if (!state.profileSession || !state.profileSession.username) {
-      const localEntry = computeRowRankingEntry({
+      const localEntry = computeRowSeasons({
         username: "__local__",
         display_name: "Você",
         stats: getStats(),
@@ -4617,8 +4886,13 @@ function bindEvents() {
     }
   });
 
-  document.getElementById("btn-help").addEventListener("click", () => {
-    document.getElementById("modal-help").classList.remove("hidden");
+  document.getElementById("btn-profile-modal")?.addEventListener("click", () => {
+    renderProfileView();
+    document.getElementById("modal-profile-auth")?.classList.remove("hidden");
+  });
+
+  document.getElementById("btn-help")?.addEventListener("click", () => {
+    document.getElementById("modal-help")?.classList.remove("hidden");
   });
 
   document.getElementById("btn-stats").addEventListener("click", () => {
@@ -4837,6 +5111,7 @@ function bindEvents() {
     saveProfileSession(null);
     renderProfileView();
     loadLeaderboardFromCloud();
+    document.getElementById("modal-profile-auth")?.classList.add("hidden");
     window.OvavatWrapped?.checkLaunchPopup();
     showToast("Você saiu da conta.");
   });
@@ -5393,6 +5668,7 @@ async function initApp() {
 
   // Carrega sessão do Perfil e sincroniza na nuvem com o Supabase automaticamente
   state.profileSession = loadProfileSession();
+  renderProfileView();
   if (state.profileSession) {
     pullAndMergeCloudSave(false);
   }
