@@ -4490,6 +4490,7 @@ async function handleProfileAuthSubmit(e) {
     loadLeaderboardFromCloud();
     document.getElementById("modal-profile-auth")?.classList.add("hidden");
     window.OvavatWrapped?.checkLaunchPopup();
+    window.OvavatPush?.syncAccount();
   } catch (_) {
     showToast("Erro de conexão ao autenticar.");
   } finally {
@@ -4888,6 +4889,7 @@ function bindEvents() {
 
   document.getElementById("btn-profile-modal")?.addEventListener("click", () => {
     renderProfileView();
+    window.OvavatPush?.refreshUI();
     document.getElementById("modal-profile-auth")?.classList.remove("hidden");
   });
 
@@ -5113,6 +5115,7 @@ function bindEvents() {
     loadLeaderboardFromCloud();
     document.getElementById("modal-profile-auth")?.classList.add("hidden");
     window.OvavatWrapped?.checkLaunchPopup();
+    window.OvavatPush?.syncAccount();
     showToast("Você saiu da conta.");
   });
 
@@ -5685,6 +5688,9 @@ async function initApp() {
   // Inicializa o Cineminha Wrapped 2026 (libera automaticamente à meia-noite de 18/12 para usuários logados)
   window.OvavatWrapped?.init();
   window.OvavatWrapped?.checkLaunchPopup();
+
+  // Inicializa Notificações Push (Android & iOS PWA)
+  window.OvavatPush?.init();
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
