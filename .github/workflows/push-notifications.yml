@@ -1,0 +1,64 @@
+name: Ovavat Push Notifications
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Tipo de envio"
+        type: choice
+        default: "manual"
+        options:
+          - manual
+          - streak
+      title:
+        description: "Título da notificação (para envio manual)"
+        type: string
+        default: "🍿 Cineminha do Ovavat"
+      body:
+        description: "Mensagem da notificação (para envio manual)"
+        type: string
+        default: ""
+      target:
+        description: "Quem vai receber (para envio manual)"
+        type: choice
+        default: "all"
+        options:
+          - all
+          - pending_today
+          - custom_user
+      username:
+        description: "Usuário específico (sem @ — usado apenas se target = custom_user)"
+        type: string
+        default: ""
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar web-push
+        run: npm install --no-save web-push
+
+      - name: Enviar notificações Web Push
+        env:
+          SUPABASE_URL: "https://riyvxpgyouxyljhfqknj.supabase.co"
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: "mailto:ovavat@cineminha.app"
+          PUSH_MODE: ${{ github.event_name == 'schedule' && 'streak' || inputs.mode }}
+          PUSH_TITLE: ${{ inputs.title }}
+          PUSH_BODY: ${{ inputs.body }}
+          PUSH_TARGET: ${{ inputs.target }}
+          PUSH_USERNAME: ${{ inputs.username }}
+        run: node scripts/send-push.mjs
