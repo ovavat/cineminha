@@ -1,4 +1,5 @@
-import webpush from "web-push";
+import * as webpushModule from "web-push";
+const webpush = webpushModule.default?.sendNotification ? webpushModule.default : webpushModule;
 
 const {
   SUPABASE_URL,
