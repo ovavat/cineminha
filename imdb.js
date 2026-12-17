@@ -19,6 +19,12 @@
     bl: "#22c55e"
   };
 
+  const AXIS_META = {
+    nota: { low: "RUIM 👽", high: "BOM 👹" },
+    riso: { low: "NEM RI 😐", high: "EU RI 😂" },
+    lacre: { low: "RAIZ 🇻🇦", high: "LACROU 🏳️‍🌈" }
+  };
+
   const st = {
     initialized: false,
     loaded: false,
@@ -33,12 +39,45 @@
     liveRateMovie: "",
     selectedYear: "2026",
     selectedQuad: "all",
+    chartMode: "2d", // "2d" | "3d" (somente sessão atual, 2025+)
+    axisX: "nota",
+    axisY: "riso",
     sortBy: "date",
     sortDir: "desc",
     mobileMetric: "nota",
     search: "",
     selectedMovieKey: null,
     posterCache: {}
+  };
+
+  // Estado da câmera orbital do Gráfico 3D (Nota × Risômetro × Lacrômetro)
+  const cam3d = {
+    yaw: -0.62,
+    pitch: 0.38,
+    zoom: 1,
+    targetZoom: 1,
+    panX: 0,
+    panY: 0,
+    targetPanX: 0,
+    targetPanY: 0,
+    velYaw: 0,
+    velPitch: 0,
+    dragging: false,
+    moved: false,
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastY: 0,
+    activePointers: new Map(),
+    pinching: false,
+    pinchStartDist: 0,
+    pinchStartZoom: 1,
+    pinchStartMidX: 0,
+    pinchStartMidY: 0,
+    pinchStartPanX: 0,
+    pinchStartPanY: 0,
+    rafId: null,
+    projectedPoints: []
   };
 
   const LIVE_POLL_INTERVAL_MS = 5000;
@@ -115,11 +154,69 @@
     return m.year === st.selectedYear;
   }
 
+  function getMovieMetricVal(m, metric) {
+    if (metric === "nota") return m.nota;
+    if (metric === "riso") return m.riso;
+    if (metric === "lacre") return m.lacre;
+    return null;
+  }
+
+  function getMovieXVal(m, mode = getYearMode()) {
+    if (mode === "riso") return getMovieMetricVal(m, st.axisX);
+    return m.nota;
+  }
+
   function getMovieYVal(m, mode = getYearMode()) {
-    if (mode === "riso") return m.riso;
+    if (mode === "riso") return getMovieMetricVal(m, st.axisY);
     if (mode === "idade") return m.idade18;
     if (mode === "idade10") return m.idade;
     return null;
+  }
+
+  function getActiveMovieQuad(m, mode = getYearMode()) {
+    if (mode === "all_nota") return null;
+    const xVal = getMovieXVal(m, mode);
+    const yVal = getMovieYVal(m, mode);
+    if (xVal == null || yVal == null) return null;
+    const yMid = mode === "idade" ? 13 : 5;
+    return getQuadrant(xVal, yVal, yMid);
+  }
+
+  function updateAxesModalUI() {
+    const is3d = st.chartMode === "3d";
+    document.getElementById("btn-imdb-mode-2d")?.classList.toggle("active", !is3d);
+    document.getElementById("btn-imdb-mode-3d")?.classList.toggle("active", is3d);
+    document.getElementById("imdb-3d-modal-info")?.classList.toggle("hidden", !is3d);
+    document.getElementById("imdb-2d-axes-controls")?.classList.toggle("hidden", is3d);
+
+    document.querySelectorAll("#modal-imdb-axes .rate-name-chip").forEach(btn => {
+      const axis = btn.dataset.axis;
+      const metric = btn.dataset.metric;
+      const isActive = (axis === "x" && metric === st.axisX) || (axis === "y" && metric === st.axisY);
+      btn.classList.toggle("active", isActive);
+    });
+    const isCustom = is3d || st.axisX !== "nota" || st.axisY !== "riso";
+    const editBtn = document.getElementById("btn-imdb-axes-picker");
+    editBtn?.classList.toggle("is-custom", isCustom);
+    const resetBtn = document.getElementById("btn-imdb-axes-reset");
+    if (resetBtn) resetBtn.disabled = !isCustom;
+  }
+
+  function getNotaRgbTuple(v) {
+    const t = Math.min(1, Math.max(0, v / 10));
+    let r, g, b;
+    if (t < 0.5) {
+      const k = Math.pow(t / 0.5, 1.35);
+      r = Math.round(214 + (240 - 214) * k);
+      g = Math.round(36 + (194 - 36) * k);
+      b = Math.round(36 + (75 - 36) * k);
+    } else {
+      const k = (t - 0.5) / 0.5;
+      r = Math.round(240 + (45 - 240) * k);
+      g = Math.round(194 + (164 - 194) * k);
+      b = Math.round(75 + (78 - 75) * k);
+    }
+    return [r, g, b];
   }
 
   // ==================== CORES EM MAPA DE CALOR ====================
@@ -203,7 +300,9 @@
       const yearNum = Number(dt.year);
 
       const nota = c[2] && c[2].v != null ? Number(String(c[2].v).replace(",", ".")) : null;
-      const author = c[3] && c[3].v != null ? String(c[3].v).trim() : "Anônimo";
+      const authorRaw = c[3] && c[3].v != null ? String(c[3].v).trim() : "Anônimo";
+      const isLetterboxd = /\(\s*letterboxd\s*\)/i.test(authorRaw) || /^letterboxd$/i.test(authorRaw);
+      const author = authorRaw.replace(/\s*\(\s*letterboxd\s*\)\s*/gi, "").trim() || authorRaw || "Anônimo";
       const col4 = c[4] && c[4].v != null ? Number(String(c[4].v).replace(",", ".")) : null;
       const col5 = c[5] && c[5].v != null ? Number(String(c[5].v).replace(",", ".")) : null;
       const col6Text = c[6] && c[6].v != null ? String(c[6].v).trim() : "";
@@ -213,7 +312,10 @@
 
       const risoVal = yearNum >= 2025 && col4 != null && !Number.isNaN(col4) && col4 >= 0 && col4 <= 10 ? col4 : null;
       const lacreVal = yearNum >= 2025 && col5 != null && !Number.isNaN(col5) && col5 >= 0 && col5 <= 10 ? col5 : null;
-      const reviewText = yearNum === 2024 ? col5Text : col6Text;
+      const idadeVal = yearNum <= 2024 && col4 != null && !Number.isNaN(col4) && col4 >= 0 && col4 <= (yearNum === 2022 ? 10 : 18) ? col4 : null;
+      const rawReviewText = yearNum === 2024 ? col5Text : col6Text;
+      // Na página da Bússola / IMDb, oculta o texto da review quando o autor tem "(Letterboxd)" ou é "Letterboxd"
+      const reviewText = isLetterboxd ? "" : rawReviewText;
 
       votesList.push({
         id: `${dt.fullTs}|${idx}|${normKey(author)}`,
@@ -224,9 +326,11 @@
         fullTs: dt.fullTs || dt.ts,
         timeLabel: dt.timeLabel,
         author: author || "Anônimo",
+        isLetterboxd,
         nota,
         riso: risoVal,
         lacre: lacreVal,
+        idade: idadeVal,
         text: reviewText
       });
 
@@ -388,8 +492,15 @@
   }
 
   // ==================== SELETOR DE ANO ====================
+  function getLatestModernYear() {
+    const years = st.allMovies
+      .map(m => Number(m.year))
+      .filter(y => Number.isFinite(y) && y >= 2025);
+    return years.length ? Math.max(...years) : Math.max(2026, new Date().getFullYear());
+  }
+
   function getYearPillLabel(year) {
-    if (year === "all") return "Todos (2025+)";
+    if (year === "all") return `2025–${getLatestModernYear()}`;
     if (year === "all_idade") return "2022–2024";
     if (year === "all_years") return "Todos (Geral)";
     return String(year);
@@ -408,6 +519,7 @@
       .sort((a, b) => Number(b) - Number(a));
     const modernYears = allYears.filter(y => Number(y) >= 2025);
     const legacyYears = allYears.filter(y => Number(y) < 2025);
+    const latestYear = getLatestModernYear();
 
     if (topWrap) {
       topWrap.innerHTML = `<button type="button" class="rate-name-chip imdb-year-top-btn${st.selectedYear === "all_years" ? " active" : ""}" data-year="all_years"><span>Todos (Geral)</span><span class="imdb-year-chip-sub">Somente lista • sem gráfico</span></button>`;
@@ -417,7 +529,7 @@
       const modernHtml = modernYears
         .map(y => `<button type="button" class="rate-name-chip${st.selectedYear === y ? " active" : ""}" data-year="${y}">${y}</button>`)
         .join("");
-      const allHtml = `<button type="button" class="rate-name-chip imdb-year-all-chip${st.selectedYear === "all" ? " active" : ""}" data-year="all">Todos (a partir de 2025)</button>`;
+      const allHtml = `<button type="button" class="rate-name-chip imdb-year-all-chip${st.selectedYear === "all" ? " active" : ""}" data-year="all">Todos (2025–${latestYear})</button>`;
       modernGrid.innerHTML = modernHtml + allHtml;
     }
 
@@ -582,9 +694,10 @@
   function getFilteredMovies() {
     const q = normKey(st.search);
     const mode = getYearMode();
+    const is3d = mode === "riso" && st.chartMode === "3d";
     return st.allMovies.filter(m => {
       if (!matchesSelectedYear(m)) return false;
-      if (mode !== "all_nota" && st.selectedQuad !== "all" && m.quad !== st.selectedQuad) return false;
+      if (!is3d && mode !== "all_nota" && st.selectedQuad !== "all" && getActiveMovieQuad(m, mode) !== st.selectedQuad) return false;
       if (q && !normKey(m.movie).includes(q)) return false;
       return true;
     });
@@ -613,14 +726,318 @@
     return { x, y };
   }
 
+  function project3dPoint(nx, ny, nz, cx, cy, scale) {
+    // Rotação orbital: Yaw (Y) → Pitch (X)
+    const cyaw = Math.cos(cam3d.yaw);
+    const syaw = Math.sin(cam3d.yaw);
+    const cpitch = Math.cos(cam3d.pitch);
+    const spitch = Math.sin(cam3d.pitch);
+
+    const x1 = nx * cyaw - nz * syaw;
+    const z1 = nx * syaw + nz * cyaw;
+    const y2 = ny * cpitch - z1 * spitch;
+    const z2 = ny * spitch + z1 * cpitch;
+
+    const camDist = 3.9;
+    const persp = camDist / (camDist - z2);
+    return {
+      sx: cx + x1 * scale * persp,
+      sy: cy - y2 * scale * persp,
+      z: z2,
+      persp
+    };
+  }
+
+  function stop3dLoop() {
+    if (cam3d.rafId) {
+      cancelAnimationFrame(cam3d.rafId);
+      cam3d.rafId = null;
+    }
+  }
+
+  function drawCompass3dFrame() {
+    const canvas = document.getElementById("imdb-compass-3d-canvas");
+    const wrap = document.getElementById("imdb-compass-3d-wrap");
+    if (!canvas || !wrap || wrap.classList.contains("hidden")) {
+      stop3dLoop();
+      return;
+    }
+
+    const rect = wrap.getBoundingClientRect();
+    const width = Math.max(240, rect.width || 320);
+    const height = Math.max(240, rect.height || 320);
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+    const cx = width * 0.5 + cam3d.panX;
+    const cy = height * 0.52 + cam3d.panY;
+    const scale = Math.min(width, height) * 0.295 * cam3d.zoom;
+
+    const proj = (x, y, z) => project3dPoint(x, y, z, cx, cy, scale);
+
+    // 1. Arestas do cubo [-1, 1]^3
+    const corners = [
+      [-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1],
+      [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]
+    ].map(([x, y, z]) => proj(x, y, z));
+
+    const edges = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7]
+    ];
+
+    // Grade sutil no piso (y = -1)
+    ctx.strokeStyle = isDark ? "rgba(255,255,255,0.06)" : "rgba(60,60,67,0.08)";
+    ctx.lineWidth = 1;
+    for (const v of [-0.6, -0.2, 0.2, 0.6]) {
+      const a = proj(v, -1, -1), b = proj(v, -1, 1);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+      const c = proj(-1, -1, v), d = proj(1, -1, v);
+      ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke();
+    }
+
+    // Arestas externas do cubo (traseiras mais suaves, dianteiras mais nítidas)
+    for (const [i, j] of edges) {
+      const avgZ = (corners[i].z + corners[j].z) * 0.5;
+      ctx.strokeStyle = isDark
+        ? `rgba(255,255,255,${avgZ > 0 ? 0.24 : 0.11})`
+        : `rgba(60,60,67,${avgZ > 0 ? 0.26 : 0.12})`;
+      ctx.lineWidth = avgZ > 0 ? 1.25 : 0.9;
+      ctx.beginPath();
+      ctx.moveTo(corners[i].sx, corners[i].sy);
+      ctx.lineTo(corners[j].sx, corners[j].sy);
+      ctx.stroke();
+    }
+
+    // 2. Eixos centrais passando pelo centro (5, 5, 5) coloridos por métrica
+    const axesDef = [
+      { a: [-1.12, 0, 0], b: [1.12, 0, 0], color: isDark ? "rgba(74,222,128,0.55)" : "rgba(34,197,94,0.62)", low: "RUIM 👽", high: "BOM 👹" },
+      { a: [0, -1.12, 0], b: [0, 1.12, 0], color: isDark ? "rgba(96,165,250,0.58)" : "rgba(59,130,246,0.62)", low: "NEM RI 😐", high: "EU RI 😂" },
+      { a: [0, 0, -1.12], b: [0, 0, 1.12], color: isDark ? "rgba(244,114,182,0.58)" : "rgba(219,39,119,0.58)", low: "RAIZ 🇻🇦", high: "LACROU 🏳️‍🌈" }
+    ];
+
+    for (const ax of axesDef) {
+      const p1 = proj(ax.a[0], ax.a[1], ax.a[2]);
+      const p2 = proj(ax.b[0], ax.b[1], ax.b[2]);
+      ctx.strokeStyle = ax.color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+    }
+
+    // 3. Filmes do período com Nota + Risômetro + Lacrômetro
+    const yearMovies = st.allMovies.filter(
+      m => matchesSelectedYear(m) && m.nota != null && m.riso != null && m.lacre != null
+    );
+    const visibleSet = new Set(getFilteredMovies().map(m => m.key));
+    const selectedObj = yearMovies.find(m => m.key === st.selectedMovieKey) || null;
+
+    // Linhas pontilhadas de projeção do filme selecionado até o piso e eixos
+    if (selectedObj) {
+      const sx = (selectedObj.nota - 5) / 5;
+      const sy = (selectedObj.riso - 5) / 5;
+      const sz = (selectedObj.lacre - 5) / 5;
+      const pDot = proj(sx, sy, sz);
+      const pFloor = proj(sx, -1, sz);
+      const pBack = proj(sx, sy, -1);
+      const pLeft = proj(-1, sy, sz);
+
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = isDark ? "rgba(216,130,236,0.72)" : "rgba(173,57,194,0.68)";
+      ctx.lineWidth = 1.3;
+      [pFloor, pBack, pLeft].forEach(pTarget => {
+        ctx.beginPath();
+        ctx.moveTo(pDot.sx, pDot.sy);
+        ctx.lineTo(pTarget.sx, pTarget.sy);
+        ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    // Projeta e ordena por profundidade (mais fundo primeiro)
+    const projected = yearMovies.map(m => {
+      const nx = (m.nota - 5) / 5;
+      const ny = (m.riso - 5) / 5;
+      const nz = (m.lacre - 5) / 5;
+      const p = proj(nx, ny, nz);
+      return { m, sx: p.sx, sy: p.sy, z: p.z, persp: p.persp };
+    });
+    projected.sort((a, b) => a.z - b.z);
+    cam3d.projectedPoints = projected;
+
+    // 4. Desenha esferas 3D com percepção de profundidade (ao dar zoom, os pontos se afastam mais do que crescem)
+    const zoomRadiusFactor = 0.78 + 0.22 * cam3d.zoom;
+    for (const item of projected) {
+      const isSel = item.m.key === st.selectedMovieKey;
+      const isDim = !visibleSet.has(item.m.key) && !isSel;
+      const baseR = (isSel ? 7.2 : 4.9) * zoomRadiusFactor;
+      const r = Math.max(3.2, baseR * item.persp);
+      const depthAlpha = isDim ? 0.18 : (0.58 + 0.42 * ((item.z + 1.4) / 2.8));
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0.16, depthAlpha));
+
+      if (isSel) {
+        // Halo pulsante roxo Ovavat
+        ctx.beginPath();
+        ctx.arc(item.sx, item.sy, r + 5.5, 0, Math.PI * 2);
+        ctx.strokeStyle = isDark ? "rgba(216,130,236,0.75)" : "rgba(173,57,194,0.65)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      const [cr, cg, cb] = isSel ? [173, 57, 194] : getNotaRgbTuple(item.m.nota);
+      const grad = ctx.createRadialGradient(
+        item.sx - r * 0.32,
+        item.sy - r * 0.32,
+        r * 0.12,
+        item.sx,
+        item.sy,
+        r
+      );
+      grad.addColorStop(0, `rgb(${Math.min(255, cr + 70)},${Math.min(255, cg + 70)},${Math.min(255, cb + 70)})`);
+      grad.addColorStop(0.65, `rgb(${cr},${cg},${cb})`);
+      grad.addColorStop(1, `rgb(${Math.max(0, cr - 45)},${Math.max(0, cg - 45)},${Math.max(0, cb - 45)})`);
+
+      ctx.beginPath();
+      ctx.arc(item.sx, item.sy, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.strokeStyle = isSel ? "#FFFFFF" : (isDark ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.88)");
+      ctx.lineWidth = isSel ? 2.1 : 1.25;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 5. Rótulos dos 6 polos dos eixos (sempre na frente e legíveis)
+    ctx.font = "800 9.5px Inter, -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const labelColor = isDark ? "rgba(242,242,247,0.9)" : "rgba(28,28,30,0.82)";
+    const labelStroke = isDark ? "rgba(18,18,22,0.85)" : "rgba(255,255,255,0.9)";
+
+    for (const ax of axesDef) {
+      const pLow = proj(ax.a[0] * 1.15, ax.a[1] * 1.15, ax.a[2] * 1.15);
+      const pHigh = proj(ax.b[0] * 1.15, ax.b[1] * 1.15, ax.b[2] * 1.15);
+      [
+        { pt: pLow, txt: ax.low },
+        { pt: pHigh, txt: ax.high }
+      ].forEach(({ pt, txt }) => {
+        const lx = Math.min(width - 36, Math.max(36, pt.sx));
+        const ly = Math.min(height - 14, Math.max(26, pt.sy));
+        ctx.save();
+        ctx.globalAlpha = pt.z > -0.6 ? 0.96 : 0.62;
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = labelStroke;
+        ctx.strokeText(txt, lx, ly);
+        ctx.fillStyle = labelColor;
+        ctx.fillText(txt, lx, ly);
+        ctx.restore();
+      });
+    }
+  }
+
+  function start3dAnimationIfNeeded() {
+    if (cam3d.rafId) return;
+    function step() {
+      const wrap = document.getElementById("imdb-compass-3d-wrap");
+      if (!wrap || wrap.classList.contains("hidden")) {
+        cam3d.rafId = null;
+        return;
+      }
+      if (!cam3d.dragging && !cam3d.pinching) {
+        cam3d.yaw += cam3d.velYaw;
+        cam3d.pitch = Math.max(-1.25, Math.min(1.25, cam3d.pitch + cam3d.velPitch));
+        cam3d.velYaw *= 0.91;
+        cam3d.velPitch *= 0.91;
+      }
+      const zoomDiff = cam3d.targetZoom - cam3d.zoom;
+      if (Math.abs(zoomDiff) > 0.001) {
+        cam3d.zoom += zoomDiff * 0.24;
+      } else {
+        cam3d.zoom = cam3d.targetZoom;
+      }
+      const panXDiff = cam3d.targetPanX - cam3d.panX;
+      const panYDiff = cam3d.targetPanY - cam3d.panY;
+      if (Math.abs(panXDiff) > 0.2) cam3d.panX += panXDiff * 0.24;
+      else cam3d.panX = cam3d.targetPanX;
+      if (Math.abs(panYDiff) > 0.2) cam3d.panY += panYDiff * 0.24;
+      else cam3d.panY = cam3d.targetPanY;
+
+      drawCompass3dFrame();
+      if (
+        cam3d.dragging ||
+        cam3d.pinching ||
+        Math.abs(cam3d.velYaw) > 0.0005 ||
+        Math.abs(cam3d.velPitch) > 0.0005 ||
+        Math.abs(cam3d.targetZoom - cam3d.zoom) > 0.001 ||
+        Math.abs(cam3d.targetPanX - cam3d.panX) > 0.2 ||
+        Math.abs(cam3d.targetPanY - cam3d.panY) > 0.2
+      ) {
+        cam3d.rafId = requestAnimationFrame(step);
+      } else {
+        cam3d.rafId = null;
+      }
+    }
+    cam3d.rafId = requestAnimationFrame(step);
+  }
+
+  function selectNearest3dMovieAtPointer(clientX, clientY) {
+    const wrap = document.getElementById("imdb-compass-3d-wrap");
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+
+    // Busca do ponto mais próximo da câmera (final do array) para trás
+    let best = null;
+    let bestDist = 28;
+    for (let i = cam3d.projectedPoints.length - 1; i >= 0; i--) {
+      const item = cam3d.projectedPoints[i];
+      const d = Math.hypot(item.sx - px, item.sy - py);
+      if (d < bestDist) {
+        bestDist = d;
+        best = item.m;
+      }
+    }
+    if (best) {
+      st.selectedMovieKey = best.key;
+      drawCompass3dFrame();
+      renderInspector(best);
+      document.querySelectorAll("#imdb-movies-list .movie-row").forEach(el => {
+        el.classList.toggle("is-selected", el.dataset.key === best.key);
+      });
+    }
+  }
+
   function renderCompass() {
     const mode = getYearMode();
     const quadRow = document.getElementById("imdb-quad-filter-row");
+    const quadFilterBar = quadRow?.querySelector(".quad-filter-bar");
+    const badge3d = document.getElementById("imdb-3d-active-badge");
     const stageShell = document.getElementById("imdb-compass-stage-shell");
+    const wrap3d = document.getElementById("imdb-compass-3d-wrap");
     const inspector = document.getElementById("imdb-compass-inspector");
     const legacyNote = document.getElementById("imdb-compass-legacy-note");
     const axisTop = document.getElementById("imdb-axis-top-label");
     const axisBottom = document.getElementById("imdb-axis-bottom-label");
+    const axisLeft = document.getElementById("imdb-axis-left-label");
+    const axisRight = document.getElementById("imdb-axis-right-label");
+    const axesEditBtn = document.getElementById("btn-imdb-axes-picker");
     const titleEl = document.getElementById("imdb-compass-title");
 
     if (titleEl) {
@@ -628,21 +1045,62 @@
     }
 
     if (mode === "all_nota") {
+      stop3dLoop();
       quadRow?.classList.add("hidden");
       stageShell?.classList.add("hidden");
+      wrap3d?.classList.add("hidden");
       inspector?.classList.add("hidden");
       legacyNote?.classList.add("hidden");
       return;
     }
 
+    const idadeFlag = isIdadeMode(mode);
+    // Se trocar pra anos pré-2025 (Idade), desliga o modo 3D automaticamente
+    if (idadeFlag && st.chartMode === "3d") {
+      st.chartMode = "2d";
+    }
+    const is3d = !idadeFlag && st.chartMode === "3d";
+
     quadRow?.classList.remove("hidden");
-    stageShell?.classList.remove("hidden");
     inspector?.classList.remove("hidden");
     legacyNote?.classList.add("hidden");
 
-    const idadeFlag = isIdadeMode(mode);
-    if (axisTop) axisTop.textContent = idadeFlag ? "DE ADULTO 🔞" : "EU RI 😂";
-    if (axisBottom) axisBottom.textContent = idadeFlag ? "INFANTIL 👶" : "NEM RI 😐";
+    if (axesEditBtn) {
+      axesEditBtn.classList.toggle("hidden", idadeFlag);
+    }
+    if (quadFilterBar) quadFilterBar.classList.toggle("hidden", is3d);
+    if (badge3d) badge3d.classList.toggle("hidden", !is3d);
+    updateAxesModalUI();
+
+    if (is3d) {
+      stageShell?.classList.add("hidden");
+      wrap3d?.classList.remove("hidden");
+      const yearMovies3d = st.allMovies.filter(
+        m => matchesSelectedYear(m) && m.nota != null && m.riso != null && m.lacre != null
+      );
+      const selectedObj3d = yearMovies3d.find(m => m.key === st.selectedMovieKey) || null;
+      drawCompass3dFrame();
+      renderInspector(selectedObj3d);
+      return;
+    }
+
+    stop3dLoop();
+    wrap3d?.classList.add("hidden");
+    stageShell?.classList.remove("hidden");
+
+    if (idadeFlag) {
+      if (axisLeft) axisLeft.textContent = "RUIM 👽";
+      if (axisRight) axisRight.textContent = "BOM 👹";
+      if (axisTop) axisTop.textContent = "DE ADULTO 🔞";
+      if (axisBottom) axisBottom.textContent = "INFANTIL 👶";
+    } else {
+      const metaX = AXIS_META[st.axisX] || AXIS_META.nota;
+      const metaY = AXIS_META[st.axisY] || AXIS_META.riso;
+      if (axisLeft) axisLeft.textContent = metaX.low;
+      if (axisRight) axisRight.textContent = metaX.high;
+      if (axisBottom) axisBottom.textContent = metaY.low;
+      if (axisTop) axisTop.textContent = metaY.high;
+    }
 
     const svg = document.getElementById("imdb-compass-svg");
     if (!svg) return;
@@ -652,7 +1110,7 @@
     const mid = mapCoords(5, yMid, bounds);
 
     const yearMovies = st.allMovies.filter(
-      m => matchesSelectedYear(m) && getMovieYVal(m, mode) != null
+      m => matchesSelectedYear(m) && getMovieXVal(m, mode) != null && getMovieYVal(m, mode) != null
     );
     const visibleSet = new Set(getFilteredMovies().map(m => m.key));
 
@@ -700,7 +1158,7 @@
 
     const selectedObj = yearMovies.find(m => m.key === st.selectedMovieKey);
     if (selectedObj) {
-      const sp = mapCoords(selectedObj.nota, getMovieYVal(selectedObj, mode), bounds);
+      const sp = mapCoords(getMovieXVal(selectedObj, mode), getMovieYVal(selectedObj, mode), bounds);
       markup += `
         <line class="compass-crosshair" x1="${sp.x}" y1="0" x2="${sp.x}" y2="${H}"></line>
         <line class="compass-crosshair" x1="0" y1="${sp.y}" x2="${W}" y2="${sp.y}"></line>
@@ -709,7 +1167,7 @@
 
     const ordered = [...yearMovies].sort((a, b) => (a.key === st.selectedMovieKey ? 1 : b.key === st.selectedMovieKey ? -1 : 0));
     for (const m of ordered) {
-      const pt = mapCoords(m.nota, getMovieYVal(m, mode), bounds);
+      const pt = mapCoords(getMovieXVal(m, mode), getMovieYVal(m, mode), bounds);
       if (pt.x < -8 || pt.x > W + 8 || pt.y < -8 || pt.y > H + 8) continue;
       const isSel = m.key === st.selectedMovieKey;
       const isDim = !visibleSet.has(m.key) && !isSel;
@@ -736,7 +1194,8 @@
     box.classList.add("has-selection");
     const ranks = getGlobalRankMap();
     const rank = ranks.get(m.key);
-    const qColor = m.quad ? QUAD_COLORS[m.quad] : "#8E8E93";
+    const activeQuad = getActiveMovieQuad(m, mode);
+    const qColor = activeQuad ? QUAD_COLORS[activeQuad] : "#8E8E93";
 
     const idadeFlag = isIdadeMode(mode);
     const isScale10 = mode === "idade10";
@@ -778,10 +1237,80 @@
     }
   }
 
+  function buildImdbDvdReviewsHtml(movieObj) {
+    const targetMovie = normKey(movieObj.movie);
+    const targetYear = String(movieObj.year || "");
+    const yearNum = Number(targetYear);
+    const isScale10Idade = yearNum === 2022;
+
+    const votes = st.votesList.filter(
+      v => normKey(v.movie) === targetMovie && (!targetYear || String(v.year) === targetYear)
+    );
+
+    if (!votes.length) {
+      return `<p class="leaderboard-empty" style="margin:6px 0;">Nenhuma avaliação registrada para este filme.</p>`;
+    }
+
+    // Ordena da maior nota para a menor (desempate: quem escreveu review primeiro, depois ordem alfabética)
+    const sorted = [...votes].sort((a, b) => {
+      if (Math.abs(b.nota - a.nota) > 1e-6) return b.nota - a.nota;
+      const aHas = a.text ? 1 : 0;
+      const bHas = b.text ? 1 : 0;
+      if (bHas !== aHas) return bHas - aHas;
+      return a.author.localeCompare(b.author, "pt-BR", { sensitivity: "base" });
+    });
+
+    const isModern = yearNum >= 2025;
+    const colsClass = isModern ? "cols-3" : "cols-2";
+
+    const itemsHtml = sorted
+      .map(v => {
+        let pillsHtml = `<span class="rate-live-pill" style="${getNotaStyle(v.nota)}" title="Nota">⭐ ${fmtIntOrDec(v.nota)}</span>`;
+        if (isModern) {
+          pillsHtml += v.riso != null
+            ? `<span class="rate-live-pill" style="${getRisoStyle(v.riso)}" title="Risômetro">😂 ${fmtIntOrDec(v.riso)}</span>`
+            : `<span class="rate-live-pill is-empty">—</span>`;
+          pillsHtml += v.lacre != null
+            ? `<span class="rate-live-pill" style="${getLacreStyle(v.lacre)}" title="Lacrômetro">🏳️‍🌈 ${fmtIntOrDec(v.lacre)}</span>`
+            : `<span class="rate-live-pill is-empty">—</span>`;
+        } else if (v.idade != null) {
+          pillsHtml += `<span class="rate-live-pill" style="${getIdadeStyle(v.idade, isScale10Idade)}" title="Idade">🔞 ${fmtIntOrDec(v.idade)}</span>`;
+        }
+        const textHtml = v.text ? `<p class="rate-live-quote">“${esc(v.text)}”</p>` : "";
+        return `
+          <article class="rate-live-review-item imdb-dvd-review-item">
+            <div class="rate-live-review-top">
+              <strong class="rate-live-author">${esc(v.author)}</strong>
+              <div class="rate-live-pills ${colsClass}">
+                ${pillsHtml}
+              </div>
+            </div>
+            ${textHtml}
+          </article>
+        `;
+      })
+      .join("");
+
+    return `<div class="imdb-dvd-reviews-list">${itemsHtml}</div>`;
+  }
+
   function openMovieDvdPreview(movieObj) {
     if (!movieObj) return;
     if (typeof openPokedexDvdModal === "function") {
-      openPokedexDvdModal(movieObj.movie, "", { previewOnly: true });
+      const targetMovie = normKey(movieObj.movie);
+      const targetYear = String(movieObj.year || "");
+      const voteCount = st.votesList.filter(
+        v => normKey(v.movie) === targetMovie && (!targetYear || String(v.year) === targetYear)
+      ).length;
+      const hintParts = [];
+      if (movieObj.dateLabel && movieObj.year) hintParts.push(`${movieObj.dateLabel} de ${movieObj.year}`);
+      if (voteCount > 0) hintParts.push(`${voteCount} ${voteCount === 1 ? "voto" : "votos"}`);
+
+      openPokedexDvdModal(movieObj.movie, "", {
+        previewOnly: true,
+        customHint: hintParts.join(" • "),
+        customReviewsHtml: buildImdbDvdReviewsHtml(movieObj)
+      });
     }
   }
 
@@ -834,7 +1363,8 @@
       row.className = `movie-row${m.key === st.selectedMovieKey ? " is-selected" : ""}`;
       row.dataset.key = m.key;
       const imgId = `imdb-row-poster-${m.key.replace(/[^a-zA-Z0-9]/g, "_")}`;
-      const qColor = m.quad ? QUAD_COLORS[m.quad] : "#8E8E93";
+      const activeQuad = getActiveMovieQuad(m, mode);
+      const qColor = activeQuad ? QUAD_COLORS[activeQuad] : "#8E8E93";
       const rank = ranks.get(m.key);
 
       let metricsHtml = `<span class="heat-pill" data-metric="nota" style="${getNotaStyle(m.nota)}">${fmtDec(m.nota)}</span>`;
@@ -908,12 +1438,12 @@
     const py = ((clientY - rect.top) / rect.height) * 320;
     const bounds = getViewportBounds();
 
-    const pool = getFilteredMovies().filter(m => getMovieYVal(m, mode) != null);
+    const pool = getFilteredMovies().filter(m => getMovieXVal(m, mode) != null && getMovieYVal(m, mode) != null);
     let best = null;
     let bestDist = 42;
 
     for (const m of pool) {
-      const pt = mapCoords(m.nota, getMovieYVal(m, mode), bounds);
+      const pt = mapCoords(getMovieXVal(m, mode), getMovieYVal(m, mode), bounds);
       const d = Math.hypot(pt.x - px, pt.y - py);
       if (d < bestDist) {
         bestDist = d;
@@ -964,6 +1494,231 @@
     });
     yearModal?.addEventListener("click", e => {
       if (e.target === yearModal) yearModal.classList.add("hidden");
+    });
+
+    // Modal de edição dos eixos X e Y (2025+, válido apenas durante a sessão na aba)
+    const axesModal = document.getElementById("modal-imdb-axes");
+    document.getElementById("btn-imdb-axes-picker")?.addEventListener("click", () => {
+      updateAxesModalUI();
+      axesModal?.classList.remove("hidden");
+    });
+    document.getElementById("btn-close-axes-modal")?.addEventListener("click", () => {
+      axesModal?.classList.add("hidden");
+    });
+    axesModal?.addEventListener("click", e => {
+      if (e.target === axesModal) axesModal.classList.add("hidden");
+    });
+    document.getElementById("btn-imdb-mode-2d")?.addEventListener("click", () => {
+      st.chartMode = "2d";
+      updateAxesModalUI();
+      renderAll();
+    });
+    document.getElementById("btn-imdb-mode-3d")?.addEventListener("click", () => {
+      st.chartMode = "3d";
+      st.selectedQuad = "all";
+      cam3d.yaw = -0.62;
+      cam3d.pitch = 0.38;
+      cam3d.zoom = 1;
+      cam3d.targetZoom = 1;
+      cam3d.panX = 0;
+      cam3d.panY = 0;
+      cam3d.targetPanX = 0;
+      cam3d.targetPanY = 0;
+      cam3d.velYaw = 0.028; // leve giro inicial para mostrar o efeito 3D imediatamente
+      cam3d.velPitch = 0;
+      updateAxesModalUI();
+      renderAll();
+      start3dAnimationIfNeeded();
+      axesModal?.classList.add("hidden");
+    });
+    document.querySelectorAll("#modal-imdb-axes .rate-name-chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const axis = btn.dataset.axis;
+        const metric = btn.dataset.metric;
+        if (axis === "x") {
+          if (metric === st.axisY) st.axisY = st.axisX;
+          st.axisX = metric;
+        } else if (axis === "y") {
+          if (metric === st.axisX) st.axisX = st.axisY;
+          st.axisY = metric;
+        }
+        st.chartMode = "2d";
+        updateAxesModalUI();
+        renderAll();
+      });
+    });
+    document.getElementById("btn-imdb-axes-reset")?.addEventListener("click", () => {
+      st.chartMode = "2d";
+      st.axisX = "nota";
+      st.axisY = "riso";
+      updateAxesModalUI();
+      renderAll();
+      axesModal?.classList.add("hidden");
+    });
+
+    // Interação de órbita 3D + Zoom focado no ponteiro (scroll no PC e pinch-to-zoom com 2 dedos no celular)
+    const wrap3d = document.getElementById("imdb-compass-3d-wrap");
+    if (wrap3d) {
+      const clampZoom = z => Math.max(0.68, Math.min(2.6, z));
+      const clampPanVal = (val, rect, z) => {
+        if (z <= 1.01) return 0;
+        const maxPan = Math.min(rect.width, rect.height) * 0.48 * (z - 1);
+        return Math.max(-maxPan, Math.min(maxPan, val));
+      };
+      const getPinchMetrics = rect => {
+        const pts = Array.from(cam3d.activePointers.values());
+        if (pts.length < 2) return { dist: 0, midX: rect.width * 0.5, midY: rect.height * 0.52 };
+        const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+        const midX = (pts[0].x + pts[1].x) * 0.5 - rect.left;
+        const midY = (pts[0].y + pts[1].y) * 0.5 - rect.top;
+        return { dist, midX, midY };
+      };
+
+      wrap3d.addEventListener("wheel", e => {
+        if (st.chartMode !== "3d") return;
+        e.preventDefault();
+        const rect = wrap3d.getBoundingClientRect();
+        const baseCx = rect.width * 0.5;
+        const baseCy = rect.height * 0.52;
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        const oldZ = cam3d.targetZoom;
+        const factor = Math.exp(-e.deltaY * 0.0014);
+        const newZ = clampZoom(oldZ * factor);
+        const k = newZ / oldZ;
+
+        if (newZ <= 1.01) {
+          cam3d.targetPanX = 0;
+          cam3d.targetPanY = 0;
+        } else {
+          const rawPanX = (px - baseCx) - (px - (baseCx + cam3d.targetPanX)) * k;
+          const rawPanY = (py - baseCy) - (py - (baseCy + cam3d.targetPanY)) * k;
+          cam3d.targetPanX = clampPanVal(rawPanX, rect, newZ);
+          cam3d.targetPanY = clampPanVal(rawPanY, rect, newZ);
+        }
+        cam3d.targetZoom = newZ;
+        start3dAnimationIfNeeded();
+      }, { passive: false });
+
+      wrap3d.addEventListener("pointerdown", e => {
+        if (e.target && e.target.closest && e.target.closest("#btn-imdb-3d-reset-cam")) return;
+        cam3d.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        wrap3d.setPointerCapture?.(e.pointerId);
+
+        if (cam3d.activePointers.size >= 2) {
+          const rect = wrap3d.getBoundingClientRect();
+          const pm = getPinchMetrics(rect);
+          cam3d.pinching = true;
+          cam3d.dragging = false;
+          cam3d.moved = true;
+          cam3d.velYaw = 0;
+          cam3d.velPitch = 0;
+          cam3d.pinchStartDist = Math.max(10, pm.dist);
+          cam3d.pinchStartZoom = cam3d.targetZoom;
+          cam3d.pinchStartMidX = pm.midX;
+          cam3d.pinchStartMidY = pm.midY;
+          cam3d.pinchStartPanX = cam3d.targetPanX;
+          cam3d.pinchStartPanY = cam3d.targetPanY;
+        } else {
+          cam3d.pinching = false;
+          cam3d.dragging = true;
+          cam3d.moved = false;
+          cam3d.startX = e.clientX;
+          cam3d.startY = e.clientY;
+          cam3d.lastX = e.clientX;
+          cam3d.lastY = e.clientY;
+          cam3d.velYaw = 0;
+          cam3d.velPitch = 0;
+        }
+        start3dAnimationIfNeeded();
+      });
+
+      wrap3d.addEventListener("pointermove", e => {
+        if (!cam3d.activePointers.has(e.pointerId)) return;
+        cam3d.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (cam3d.pinching && cam3d.activePointers.size >= 2) {
+          const rect = wrap3d.getBoundingClientRect();
+          const pm = getPinchMetrics(rect);
+          if (pm.dist > 0 && cam3d.pinchStartDist > 0) {
+            const baseCx = rect.width * 0.5;
+            const baseCy = rect.height * 0.52;
+            const nextZoom = clampZoom(cam3d.pinchStartZoom * (pm.dist / cam3d.pinchStartDist));
+            const k = nextZoom / cam3d.pinchStartZoom;
+            const rawPanX = (pm.midX - baseCx) - (cam3d.pinchStartMidX - (baseCx + cam3d.pinchStartPanX)) * k;
+            const rawPanY = (pm.midY - baseCy) - (cam3d.pinchStartMidY - (baseCy + cam3d.pinchStartPanY)) * k;
+            const nextPanX = clampPanVal(rawPanX, rect, nextZoom);
+            const nextPanY = clampPanVal(rawPanY, rect, nextZoom);
+
+            cam3d.targetZoom = nextZoom;
+            cam3d.zoom = nextZoom;
+            cam3d.targetPanX = nextPanX;
+            cam3d.panX = nextPanX;
+            cam3d.targetPanY = nextPanY;
+            cam3d.panY = nextPanY;
+          }
+          return;
+        }
+
+        if (!cam3d.dragging) return;
+        const dx = e.clientX - cam3d.lastX;
+        const dy = e.clientY - cam3d.lastY;
+        if (Math.hypot(e.clientX - cam3d.startX, e.clientY - cam3d.startY) > 6) {
+          cam3d.moved = true;
+        }
+        cam3d.lastX = e.clientX;
+        cam3d.lastY = e.clientY;
+        cam3d.velYaw = dx * 0.0085;
+        cam3d.velPitch = dy * 0.0085;
+        cam3d.yaw += cam3d.velYaw;
+        cam3d.pitch = Math.max(-1.25, Math.min(1.25, cam3d.pitch + cam3d.velPitch));
+      });
+
+      const end3dDrag = e => {
+        if (e && cam3d.activePointers.has(e.pointerId)) {
+          cam3d.activePointers.delete(e.pointerId);
+        }
+        if (cam3d.pinching) {
+          if (cam3d.activePointers.size < 2) {
+            cam3d.pinching = false;
+            if (cam3d.activePointers.size === 1) {
+              const rem = Array.from(cam3d.activePointers.values())[0];
+              cam3d.dragging = true;
+              cam3d.moved = true;
+              cam3d.lastX = rem.x;
+              cam3d.lastY = rem.y;
+            }
+          }
+          start3dAnimationIfNeeded();
+          return;
+        }
+        if (!cam3d.dragging) return;
+        const wasClick = !cam3d.moved;
+        cam3d.dragging = false;
+        if (wasClick && e && e.type === "pointerup") {
+          selectNearest3dMovieAtPointer(e.clientX, e.clientY);
+        }
+        start3dAnimationIfNeeded();
+      };
+      wrap3d.addEventListener("pointerup", end3dDrag);
+      wrap3d.addEventListener("pointercancel", end3dDrag);
+    }
+
+    document.getElementById("btn-imdb-3d-reset-cam")?.addEventListener("click", e => {
+      e.stopPropagation();
+      cam3d.yaw = -0.62;
+      cam3d.pitch = 0.38;
+      cam3d.targetZoom = 1;
+      cam3d.targetPanX = 0;
+      cam3d.targetPanY = 0;
+      cam3d.velYaw = 0;
+      cam3d.velPitch = 0;
+      start3dAnimationIfNeeded();
+    });
+
+    window.addEventListener("resize", () => {
+      if (st.chartMode === "3d") drawCompass3dFrame();
     });
 
     document.querySelectorAll("#imdb-view .quad-chip").forEach(btn => {
@@ -1196,6 +1951,13 @@
         liveTick(false);
       }
     });
+
+    // Redesenha o cubo 3D imediatamente ao trocar entre tema claro e escuro
+    if (typeof MutationObserver !== "undefined") {
+      new MutationObserver(() => {
+        if (st.chartMode === "3d") drawCompass3dFrame();
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    }
   }
 
   function findBestYearDefault() {
@@ -1205,8 +1967,18 @@
     return years[0] || "2026";
   }
 
+  function resetAxesToDefault() {
+    stop3dLoop();
+    st.chartMode = "2d";
+    st.axisX = "nota";
+    st.axisY = "riso";
+    updateAxesModalUI();
+  }
+
   async function onEnterView(forceRefresh = true) {
     initImdbModule();
+    // Ao sair e voltar para a aba IMDb, restaura sempre os eixos padrão (Nota × Risômetro)
+    resetAxesToDefault();
     const hadData = st.loaded;
     await loadSheet(forceRefresh);
     if (!hadData) {
@@ -1234,6 +2006,7 @@
 
   async function openWithMovie(movieTitle) {
     initImdbModule();
+    resetAxesToDefault();
     st.search = "";
     const searchEl = document.getElementById("imdb-search-input");
     if (searchEl) searchEl.value = "";

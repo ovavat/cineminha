@@ -35,8 +35,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=126" />
-  <link rel="stylesheet" href="wrapped.css?v=126" />
+  <link rel="stylesheet" href="styles.css?v=140" />
+  <link rel="stylesheet" href="wrapped.css?v=140" />
 </head>
 <body>
   <!-- Fogos de Artifício de Ano Novo (30/12 a 01/01 — Fundo + Frente a cada 5s) -->
@@ -556,7 +556,42 @@
           </div>
         </div>
 
-        <!-- Filtros de Quadrante (apenas cores + Todos, dão zoom automático no quadrante!) -->
+        <!-- Gráfico 4 Quadrantes Touch-Friendly (2D) -->
+        <div class="compass-stage-shell" id="imdb-compass-stage-shell">
+          <span class="axis-label axis-top" id="imdb-axis-top-label">EU RI 😂</span>
+          <div class="axis-side-slot axis-side-left">
+            <span class="axis-label axis-left" id="imdb-axis-left-label">RUIM 👽</span>
+          </div>
+          <div class="compass-plot-wrap" id="imdb-compass-plot-wrap">
+            <svg class="compass-svg" id="imdb-compass-svg" viewBox="0 0 320 320" aria-label="Gráfico Nota x Eixo Vertical"></svg>
+          </div>
+          <div class="axis-side-slot axis-side-right">
+            <span class="axis-label axis-right" id="imdb-axis-right-label">BOM 👹</span>
+          </div>
+          <span class="axis-label axis-bottom" id="imdb-axis-bottom-label">NEM RI 😐</span>
+        </div>
+
+        <!-- Gráfico Cubo 3D Interativo (Nota × Risômetro × Lacrômetro — ativado no pop-up de editar) -->
+        <div class="compass-3d-wrap hidden" id="imdb-compass-3d-wrap">
+          <canvas class="compass-3d-canvas" id="imdb-compass-3d-canvas" aria-label="Gráfico 3D Nota, Risômetro e Lacrômetro"></canvas>
+          <span class="compass-3d-hint">Arraste para girar • Toque num ponto</span>
+          <button type="button" class="compass-3d-reset-cam" id="btn-imdb-3d-reset-cam" title="Recentralizar câmera 3D" aria-label="Recentralizar câmera 3D">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Aviso compacto para Todos (Geral) sem gráfico -->
+        <div class="compass-legacy-note hidden" id="imdb-compass-legacy-note"></div>
+
+        <!-- Inspetor do Filme Selecionado (clique abre DVD 3D) -->
+        <div class="compass-inspector" id="imdb-compass-inspector">
+          <span class="inspector-placeholder">👆 Toque ou deslize o dedo nos pontos do gráfico para explorar</span>
+        </div>
+
+        <!-- Filtros de Quadrante + Botão de Editar Eixos (2D/3D) abaixo do box do filme selecionado -->
         <div class="quad-filter-row" id="imdb-quad-filter-row">
           <div class="quad-filter-bar" role="group" aria-label="Filtrar quadrante">
             <button type="button" class="quad-chip quad-chip-all active" data-quad="all" title="Todos os quadrantes">
@@ -595,29 +630,22 @@
               </span>
             </button>
           </div>
-        </div>
 
-        <!-- Gráfico 4 Quadrantes Touch-Friendly -->
-        <div class="compass-stage-shell" id="imdb-compass-stage-shell">
-          <span class="axis-label axis-top" id="imdb-axis-top-label">EU RI 😂</span>
-          <div class="axis-side-slot axis-side-left">
-            <span class="axis-label axis-left">RUIM 👽</span>
+          <div class="quad-3d-badge hidden" id="imdb-3d-active-badge">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>Modo 3D • Nota × Riso × Lacre</span>
           </div>
-          <div class="compass-plot-wrap" id="imdb-compass-plot-wrap">
-            <svg class="compass-svg" id="imdb-compass-svg" viewBox="0 0 320 320" aria-label="Gráfico Nota x Eixo Vertical"></svg>
-          </div>
-          <div class="axis-side-slot axis-side-right">
-            <span class="axis-label axis-right">BOM 👹</span>
-          </div>
-          <span class="axis-label axis-bottom" id="imdb-axis-bottom-label">NEM RI 😐</span>
-        </div>
 
-        <!-- Aviso compacto para Todos (Geral) sem gráfico -->
-        <div class="compass-legacy-note hidden" id="imdb-compass-legacy-note"></div>
-
-        <!-- Inspetor do Filme Selecionado (clique abre DVD 3D) -->
-        <div class="compass-inspector" id="imdb-compass-inspector">
-          <span class="inspector-placeholder">👆 Toque ou deslize o dedo nos pontos do gráfico para explorar</span>
+          <button type="button" class="quad-edit-axes-btn" id="btn-imdb-axes-picker" title="Editar eixos X e Y do gráfico" aria-label="Editar eixos X e Y do gráfico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </button>
         </div>
       </section>
 
@@ -808,6 +836,64 @@
         <div class="rate-names-grid rate-modal-names-grid" id="imdb-year-grid-modern" role="radiogroup" aria-label="Anos a partir de 2025"></div>
         <div class="imdb-year-modal-divider hidden" id="imdb-year-legacy-divider">Anos anteriores (Idade)</div>
         <div class="imdb-year-legacy-grid hidden" id="imdb-year-grid-legacy" role="radiogroup" aria-label="Anos anteriores a 2025"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Editar Eixos X e Y do Gráfico (Sessão atual, 2025+) -->
+  <div class="modal-backdrop hidden" id="modal-imdb-axes">
+    <div class="ios-sheet rate-voter-sheet" role="dialog" aria-modal="true" aria-labelledby="imdb-axes-modal-title">
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="imdb-axes-modal-title">Eixos do Gráfico</h2>
+        <button class="nav-circle-btn modal-close" id="btn-close-axes-modal" type="button" aria-label="Fechar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <p class="rate-voter-modal-sub">Escolha o modo e os eixos do gráfico nesta sessão.</p>
+
+        <!-- Alternador Modo 2D / Modo 3D (Cubo com os 3 dados) -->
+        <div class="imdb-mode-segmented" id="imdb-mode-segmented" role="tablist" aria-label="Modo do gráfico">
+          <button type="button" class="imdb-mode-seg-btn active" id="btn-imdb-mode-2d" data-chart-mode="2d">2D (2 eixos)</button>
+          <button type="button" class="imdb-mode-seg-btn" id="btn-imdb-mode-3d" data-chart-mode="3d">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+              <line x1="12" y1="22.08" x2="12" y2="12"></line>
+            </svg>
+            <span>3D (3 eixos)</span>
+          </button>
+        </div>
+
+        <div class="imdb-3d-modal-info hidden" id="imdb-3d-modal-info">
+          <div class="imdb-3d-axis-row"><strong>Eixo X</strong><span>⭐ Nota (Ruim ↔ Bom)</span></div>
+          <div class="imdb-3d-axis-row"><strong>Eixo Y</strong><span>😂 Risômetro (Nem Ri ↔ Eu Ri)</span></div>
+          <div class="imdb-3d-axis-row"><strong>Eixo Z</strong><span>🏳️‍🌈 Lacrômetro (Raiz ↔ Lacrou)</span></div>
+        </div>
+
+        <div class="imdb-2d-axes-controls" id="imdb-2d-axes-controls">
+          <div class="imdb-axes-group">
+            <span class="imdb-axes-label">Eixo X (Horizontal)</span>
+            <div class="imdb-axes-grid" id="imdb-axis-x-grid" role="radiogroup" aria-label="Eixo X">
+              <button type="button" class="rate-name-chip active" data-axis="x" data-metric="nota">⭐ Nota</button>
+              <button type="button" class="rate-name-chip" data-axis="x" data-metric="riso">😂 Riso</button>
+              <button type="button" class="rate-name-chip" data-axis="x" data-metric="lacre">🏳️‍🌈 Lacre</button>
+            </div>
+          </div>
+
+          <div class="imdb-axes-group">
+            <span class="imdb-axes-label">Eixo Y (Vertical)</span>
+            <div class="imdb-axes-grid" id="imdb-axis-y-grid" role="radiogroup" aria-label="Eixo Y">
+              <button type="button" class="rate-name-chip" data-axis="y" data-metric="nota">⭐ Nota</button>
+              <button type="button" class="rate-name-chip active" data-axis="y" data-metric="riso">😂 Riso</button>
+              <button type="button" class="rate-name-chip" data-axis="y" data-metric="lacre">🏳️‍🌈 Lacre</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="ios-btn-secondary imdb-axes-reset-btn" id="btn-imdb-axes-reset">
+          Voltar ao padrão (2D • Nota × Riso)
+        </button>
       </div>
     </div>
   </div>
@@ -1188,11 +1274,11 @@
   <!-- Toast de Notificação -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="posters-data.js?v=126"></script>
-  <script src="reviews-fallback.js?v=126"></script>
-  <script src="wrapped.js?v=126"></script>
-  <script src="push.js?v=126"></script>
-  <script src="imdb.js?v=126"></script>
-  <script src="app.js?v=126"></script>
+  <script src="posters-data.js?v=140"></script>
+  <script src="reviews-fallback.js?v=140"></script>
+  <script src="wrapped.js?v=140"></script>
+  <script src="push.js?v=140"></script>
+  <script src="imdb.js?v=140"></script>
+  <script src="app.js?v=140"></script>
 </body>
 </html>

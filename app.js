@@ -573,9 +573,22 @@ function seededShuffle(array, rng) {
 // 5. LEITURA E PARSE DA PLANILHA GOOGLE SHEETS (2024, 2025, 2026+)
 // ============================================================================
 
+function parseLetterboxdAuthorTag(rawAuthor) {
+  const raw = String(rawAuthor || "").trim();
+  const hasTag = /\(\s*letterboxd\s*\)/i.test(raw);
+  const isExactLb = /^letterboxd$/i.test(raw);
+  const cleanName = raw.replace(/\s*\(\s*letterboxd\s*\)\s*/gi, "").trim();
+  return {
+    isLetterboxd: hasTag || isExactLb,
+    cleanName: cleanName || raw || "Anônimo",
+    gameAuthor: hasTag || isExactLb ? "Letterboxd" : (raw || "Amigo")
+  };
+}
+
 function normalizeSheetAuthorToVoter(rawAuthor) {
   if (!rawAuthor) return null;
   const s = String(rawAuthor)
+    .replace(/\s*\(\s*letterboxd\s*\)\s*/gi, "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
@@ -644,7 +657,9 @@ function parseGvizTable(table) {
 
     const dateFormatted = c[0] ? (c[0].f || String(c[0].v || "")).trim() : "";
     const movie = c[1] && c[1].v != null ? normalizeCanonicalMovieTitle(c[1].v) : "";
-    const author = c[3] && c[3].v != null ? String(c[3].v).trim() : "Anônimo";
+    const authorRaw = c[3] && c[3].v != null ? String(c[3].v).trim() : "Anônimo";
+    const authorInfo = parseLetterboxdAuthorTag(authorRaw);
+    const author = authorInfo.cleanName;
 
     if (!movie) continue;
     const rowIso = parseBrDateToIso(dateFormatted);
@@ -709,7 +724,7 @@ function parseGvizTable(table) {
       id: i,
       date: dateFormatted,
       movie,
-      author: author || "Amigo",
+      author: authorInfo.gameAuthor,
       review: reviewText.trim()
     });
   }
@@ -3974,7 +3989,7 @@ function buildStarsSvgHtml(starsOutOf5) {
 }
 
 function openPokedexDvdModal(movieName, numStr, options = {}) {
-  const { previewOnly = false } = options;
+  const { previewOnly = false, customHint = null, customReviewsHtml = null } = options;
   const modal = document.getElementById("modal-pokedex-dvd");
   const sheetEl = modal ? modal.querySelector(".pokedex-dvd-sheet") : null;
   const numEl = document.getElementById("pokedex-modal-num");
@@ -3988,8 +4003,9 @@ function openPokedexDvdModal(movieName, numStr, options = {}) {
   const rarity = previewOnly ? null : getMovieRarityTier(movieName);
   const rarityMeta = rarity ? RARITY_META[rarity] : null;
   if (sheetEl) {
-    sheetEl.classList.remove("is-shiny", "is-foil", "is-especial");
+    sheetEl.classList.remove("is-shiny", "is-foil", "is-especial", "has-imdb-reviews");
     if (rarity) sheetEl.classList.add(`is-${rarity}`);
+    if (customReviewsHtml) sheetEl.classList.add("has-imdb-reviews");
   }
 
   if (numEl) {
@@ -4010,20 +4026,25 @@ function openPokedexDvdModal(movieName, numStr, options = {}) {
   if (titleEl) titleEl.textContent = movieName;
   if (hintEl) {
     hintEl.classList.remove("hidden");
-    hintEl.style.visibility = previewOnly ? "hidden" : "visible";
-    if (!previewOnly) {
-      const unlockedInfo = state.pokedex[movieName];
-      const isoDate = unlockedInfo && unlockedInfo.unlockedAt ? String(unlockedInfo.unlockedAt) : "";
-      const dateMatch = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-      if (dateMatch) {
-        hintEl.textContent = `Adquirido em ${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
-      } else if (unlockedInfo) {
-        hintEl.textContent = "Adquirido na coleção";
-      } else {
-        hintEl.textContent = "Ainda não adquirido (modo vitrine)";
-      }
+    if (customHint != null) {
+      hintEl.style.visibility = "visible";
+      hintEl.textContent = customHint;
     } else {
-      hintEl.textContent = "Adquirido em 00/00/0000";
+      hintEl.style.visibility = previewOnly ? "hidden" : "visible";
+      if (!previewOnly) {
+        const unlockedInfo = state.pokedex[movieName];
+        const isoDate = unlockedInfo && unlockedInfo.unlockedAt ? String(unlockedInfo.unlockedAt) : "";
+        const dateMatch = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (dateMatch) {
+          hintEl.textContent = `Adquirido em ${dateMatch[3]}/${dateMatch[2]}/${dateMatch[1]}`;
+        } else if (unlockedInfo) {
+          hintEl.textContent = "Adquirido na coleção";
+        } else {
+          hintEl.textContent = "Ainda não adquirido (modo vitrine)";
+        }
+      } else {
+        hintEl.textContent = "Adquirido em 00/00/0000";
+      }
     }
   }
   if (imgEl) {
@@ -4034,38 +4055,46 @@ function openPokedexDvdModal(movieName, numStr, options = {}) {
   }
 
   if (reviewsEl) {
-    reviewsEl.classList.toggle("hidden", previewOnly);
-    if (!previewOnly) {
-      const movieObj = state.allMovies.find(m => getMovieTitle(m) === movieName);
-      const avg = movieObj && typeof movieObj.avgRating === "number" ? movieObj.avgRating : null;
-      const count = movieObj && movieObj.ratingCount ? movieObj.ratingCount : 0;
+    if (customReviewsHtml != null) {
+      reviewsEl.classList.remove("hidden");
+      reviewsEl.innerHTML = customReviewsHtml;
+    } else {
+      reviewsEl.classList.toggle("hidden", previewOnly);
+      if (!previewOnly) {
+        const movieObj = state.allMovies.find(m => getMovieTitle(m) === movieName);
+        const avg = movieObj && typeof movieObj.avgRating === "number" ? movieObj.avgRating : null;
+        const count = movieObj && movieObj.ratingCount ? movieObj.ratingCount : 0;
 
-      if (avg != null) {
-        // Converte nota 0..10 para 0..5 estrelas em passos de 0.5 (ex: 8,47 -> 4 estrelas; 4,21 -> 2 estrelas; 5,33 -> 2.5 estrelas)
-        const stars = Math.round(avg) / 2;
-        const avgFormatted = avg.toFixed(2).replace(".", ",");
-        const starsFormatted = String(stars).replace(".", ",");
-        reviewsEl.innerHTML = `
-          <div class="pokedex-rating-box${rarity ? ` is-${rarity}` : ""}">
-            <div class="pokedex-stars-row" aria-label="${starsFormatted} de 5 estrelas">
-              ${buildStarsSvgHtml(stars)}
+        if (avg != null) {
+          // Converte nota 0..10 para 0..5 estrelas em passos de 0.5 (ex: 8,47 -> 4 estrelas; 4,21 -> 2 estrelas; 5,33 -> 2.5 estrelas)
+          const stars = Math.round(avg) / 2;
+          const avgFormatted = avg.toFixed(2).replace(".", ",");
+          const starsFormatted = String(stars).replace(".", ",");
+          reviewsEl.innerHTML = `
+            <div class="pokedex-rating-box${rarity ? ` is-${rarity}` : ""}">
+              <div class="pokedex-stars-row" aria-label="${starsFormatted} de 5 estrelas">
+                ${buildStarsSvgHtml(stars)}
+              </div>
+              <div class="pokedex-rating-score-row">
+                <span class="pokedex-rating-avg">${avgFormatted}</span>
+                <span class="pokedex-rating-max">/ 10</span>
+              </div>
+              <span class="pokedex-rating-count">Média de ${count} ${count === 1 ? "nota" : "notas"}</span>
             </div>
-            <div class="pokedex-rating-score-row">
-              <span class="pokedex-rating-avg">${avgFormatted}</span>
-              <span class="pokedex-rating-max">/ 10</span>
+          `;
+        } else {
+          reviewsEl.innerHTML = `
+            <div class="pokedex-rating-box">
+              <span class="pokedex-rating-count">Sem notas registradas</span>
             </div>
-            <span class="pokedex-rating-count">Média de ${count} ${count === 1 ? "nota" : "notas"}</span>
-          </div>
-        `;
-      } else {
-        reviewsEl.innerHTML = `
-          <div class="pokedex-rating-box">
-            <span class="pokedex-rating-count">Sem notas registradas</span>
-          </div>
-        `;
+          `;
+        }
       }
     }
   }
+
+  const modalBody = modal.querySelector(".pokedex-modal-body");
+  if (modalBody) modalBody.scrollTop = 0;
 
   setDvd3dMode(true);
   modal.classList.remove("hidden");

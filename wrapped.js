@@ -154,6 +154,7 @@
       if (mapped) return mapped;
     }
     const s = String(rawAuthor)
+      .replace(/\s*\(\s*letterboxd\s*\)\s*/gi, "")
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()

@@ -4643,6 +4643,234 @@ body.newyear-mode .app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+}
+
+.quad-edit-axes-btn {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0.5px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.quad-edit-axes-btn:active {
+  transform: scale(0.92);
+}
+
+.quad-edit-axes-btn.is-custom {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+#modal-imdb-axes .ios-sheet {
+  gap: 6px;
+}
+
+#modal-imdb-axes .sheet-body {
+  gap: 12px;
+}
+
+#modal-imdb-axes .rate-voter-modal-sub {
+  margin: 0;
+}
+
+.imdb-axes-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.imdb-axes-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.imdb-axes-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.imdb-axes-grid .rate-name-chip {
+  padding: 11px 6px;
+  font-size: 0.82rem;
+  border-radius: 12px;
+}
+
+.imdb-axes-reset-btn {
+  margin-top: 2px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Alternador Modo 2D / Modo 3D + Palco Cubo 3D */
+.imdb-mode-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 13px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.imdb-mode-seg-btn {
+  appearance: none;
+  border: none;
+  border-radius: 10px;
+  padding: 9px 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-apple);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.imdb-mode-seg-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 3px 10px -2px rgba(173, 57, 194, 0.45);
+}
+
+.imdb-2d-axes-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.imdb-3d-modal-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.imdb-3d-axis-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.imdb-3d-axis-row strong {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+.quad-3d-badge {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  border: 1px solid var(--accent-border);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: -0.01em;
+}
+
+.compass-3d-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--separator);
+  background: radial-gradient(circle at 50% 45%, rgba(173, 57, 194, 0.08) 0%, var(--bg-secondary) 72%);
+  touch-action: none;
+  cursor: grab;
+}
+
+.compass-3d-wrap:active {
+  cursor: grabbing;
+}
+
+[data-theme="dark"] .compass-3d-wrap {
+  background: radial-gradient(circle at 50% 42%, rgba(191, 74, 212, 0.14) 0%, rgba(18, 18, 22, 0.96) 72%);
+}
+
+.compass-3d-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.compass-3d-hint {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.76);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  border: 0.5px solid var(--border-card);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  pointer-events: none;
+  user-select: none;
+}
+
+[data-theme="dark"] .compass-3d-hint {
+  background: rgba(28, 28, 32, 0.72);
+}
+
+.compass-3d-reset-cam {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0.5px solid var(--border-card);
+  background: rgba(255, 255, 255, 0.8);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.14s ease, color 0.14s ease;
+}
+
+.compass-3d-reset-cam:active {
+  transform: scale(0.9);
+}
+
+[data-theme="dark"] .compass-3d-reset-cam {
+  background: rgba(28, 28, 32, 0.76);
 }
 
 .quad-filter-bar {
@@ -5547,6 +5775,7 @@ body.newyear-mode .app-shell {
 }
 
 .rate-live-author {
+  min-width: 0;
   font-size: 0.88rem;
   font-weight: 800;
   color: var(--text-primary);
@@ -5595,4 +5824,67 @@ body.newyear-mode .app-shell {
   line-height: 1.44;
   color: var(--text-primary);
   word-break: break-word;
+}
+
+/* Reviews de usuários dentro do modal do DVD 3D (aberto pelo IMDb do Ovavat) */
+.pokedex-dvd-sheet.has-imdb-reviews {
+  position: relative;
+  max-width: 410px;
+  max-height: 88vh;
+  padding: 12px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .sheet-header {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  left: auto;
+  width: auto;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .sheet-header .eyebrow-badge {
+  display: none;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .sheet-header .modal-close {
+  pointer-events: auto;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 0;
+  padding: 28px 2px 4px;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .pokedex-inspect-stage {
+  flex-shrink: 0;
+}
+
+.imdb-dvd-reviews-list {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.imdb-dvd-review-item {
+  width: 100%;
+  text-align: left;
+}
+
+.rate-live-pills.cols-2 {
+  grid-template-columns: repeat(2, 46px);
+}
+
+.rate-live-pill.is-empty {
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
 }
