@@ -631,11 +631,7 @@
       quadRow?.classList.add("hidden");
       stageShell?.classList.add("hidden");
       inspector?.classList.add("hidden");
-      if (legacyNote) {
-        const maxYear = Math.max(2026, ...st.allMovies.map(m => Number(m.year) || 0));
-        legacyNote.classList.remove("hidden");
-        legacyNote.innerHTML = `Exibindo todos os anos juntos (2022–${maxYear}) apenas por Nota.<br>O gráfico fica oculto porque 2022–2024 usava Idade e a partir de 2025 começou a ser usado Risômetro.`;
-      }
+      legacyNote?.classList.add("hidden");
       return;
     }
 
