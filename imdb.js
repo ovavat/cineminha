@@ -1034,7 +1034,6 @@
     const cardEl = document.getElementById("rate-live-reviews-card");
     const listEl = document.getElementById("rate-live-reviews-list");
     const countEl = document.getElementById("rate-live-count");
-    const avgRowEl = document.getElementById("rate-live-averages");
     if (!cardEl || !listEl) return;
 
     const prevMovie = st.liveRateMovie;
@@ -1062,36 +1061,6 @@
 
     if (countEl) {
       countEl.textContent = `${votes.length} ${votes.length === 1 ? "voto" : "votos"}`;
-    }
-
-    if (avgRowEl) {
-      if (votes.length) {
-        const avgNota = votes.reduce((s, v) => s + v.nota, 0) / votes.length;
-        const risoVotes = votes.filter(v => v.riso != null);
-        const lacreVotes = votes.filter(v => v.lacre != null);
-        const avgRiso = risoVotes.length ? risoVotes.reduce((s, v) => s + v.riso, 0) / risoVotes.length : null;
-        const avgLacre = lacreVotes.length ? lacreVotes.reduce((s, v) => s + v.lacre, 0) / lacreVotes.length : null;
-
-        avgRowEl.classList.remove("hidden");
-        avgRowEl.innerHTML = `
-          <div class="rate-live-avg-chip" style="${getNotaStyle(avgNota)}">
-            <span class="rate-live-avg-val">${fmtDec(avgNota)}<span class="rate-live-avg-icon">⭐</span></span>
-          </div>
-          ${avgRiso != null ? `
-            <div class="rate-live-avg-chip" style="${getRisoStyle(avgRiso)}">
-              <span class="rate-live-avg-val">${fmtDec(avgRiso)}<span class="rate-live-avg-icon">😂</span></span>
-            </div>
-          ` : ""}
-          ${avgLacre != null ? `
-            <div class="rate-live-avg-chip" style="${getLacreStyle(avgLacre)}">
-              <span class="rate-live-avg-val">${fmtDec(avgLacre)}<span class="rate-live-avg-icon">🏳️‍🌈</span></span>
-            </div>
-          ` : ""}
-        `;
-      } else {
-        avgRowEl.classList.add("hidden");
-        avgRowEl.innerHTML = "";
-      }
     }
 
     if (!votes.length) {

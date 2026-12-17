@@ -4445,22 +4445,22 @@ body.newyear-mode .app-shell {
 }
 
 .rate-voted-card {
-  padding: 15px 16px;
+  padding: 18px 18px 20px;
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 12px;
+  gap: 16px;
 }
 
 .rate-voted-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 13px;
 }
 
 .rate-voted-emblem {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: rgba(52, 199, 89, 0.14);
   border: 1.5px solid rgba(52, 199, 89, 0.34);
@@ -4475,13 +4475,13 @@ body.newyear-mode .app-shell {
 .rate-voted-copy {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
   text-align: left;
 }
 
 .rate-voted-title {
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   line-height: 1.2;
@@ -4490,8 +4490,8 @@ body.newyear-mode .app-shell {
 }
 
 .rate-voted-text {
-  font-size: 0.78rem;
-  line-height: 1.38;
+  font-size: 0.8rem;
+  line-height: 1.42;
   color: var(--text-secondary);
   margin: 0;
 }
@@ -4502,16 +4502,17 @@ body.newyear-mode .app-shell {
 }
 
 .rate-sheet-btn {
-  margin-top: 0;
+  margin: 2px auto 0;
   width: 100%;
-  height: 40px;
-  padding: 0 16px;
+  max-width: 280px;
+  height: 44px;
+  padding: 0 18px;
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
   background: #34C759;
   color: #FFFFFF;
   font-family: var(--font-apple);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -4519,8 +4520,8 @@ body.newyear-mode .app-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  box-shadow: 0 6px 16px -4px rgba(52, 199, 89, 0.38);
+  gap: 8px;
+  box-shadow: 0 8px 20px -4px rgba(52, 199, 89, 0.42);
   transition: transform 0.14s ease, filter 0.14s ease;
 }
 
