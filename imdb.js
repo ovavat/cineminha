@@ -39,7 +39,7 @@
     posterCache: {}
   };
 
-  const LIVE_POLL_INTERVAL_MS = 8000;
+  const LIVE_POLL_INTERVAL_MS = 5000;
 
   function esc(s) {
     return String(s || "")
@@ -1054,19 +1054,16 @@
         avgRowEl.classList.remove("hidden");
         avgRowEl.innerHTML = `
           <div class="rate-live-avg-chip" style="${getNotaStyle(avgNota)}">
-            <span class="rate-live-avg-icon">⭐</span>
-            <span class="rate-live-avg-val">${fmtDec(avgNota)}</span>
+            <span class="rate-live-avg-val">${fmtDec(avgNota)}<span class="rate-live-avg-icon">⭐</span></span>
           </div>
           ${avgRiso != null ? `
             <div class="rate-live-avg-chip" style="${getRisoStyle(avgRiso)}">
-              <span class="rate-live-avg-icon">😂</span>
-              <span class="rate-live-avg-val">${fmtDec(avgRiso)}</span>
+              <span class="rate-live-avg-val">${fmtDec(avgRiso)}<span class="rate-live-avg-icon">😂</span></span>
             </div>
           ` : ""}
           ${avgLacre != null ? `
             <div class="rate-live-avg-chip" style="${getLacreStyle(avgLacre)}">
-              <span class="rate-live-avg-icon">🏳️‍🌈</span>
-              <span class="rate-live-avg-val">${fmtDec(avgLacre)}</span>
+              <span class="rate-live-avg-val">${fmtDec(avgLacre)}<span class="rate-live-avg-icon">🏳️‍🌈</span></span>
             </div>
           ` : ""}
         `;

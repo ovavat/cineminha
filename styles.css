@@ -5466,17 +5466,27 @@ body.newyear-mode .app-shell {
 .rate-live-avg-chip {
   height: 34px;
   border-radius: 10px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
+.rate-live-avg-val {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+
 .rate-live-avg-icon {
+  position: absolute;
+  left: calc(100% + 5px);
+  top: 50%;
+  transform: translateY(-50%);
   font-size: 0.78rem;
+  line-height: 1;
 }
 
 .rate-live-reviews-list {
@@ -5542,15 +5552,16 @@ body.newyear-mode .app-shell {
 }
 
 .rate-live-pills {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
   gap: 4px;
   flex-shrink: 0;
 }
 
 .rate-live-pill {
+  width: 46px;
   height: 24px;
-  padding: 0 7px;
+  padding: 0;
   border-radius: 7px;
   display: inline-flex;
   align-items: center;
