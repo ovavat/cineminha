@@ -90,6 +90,168 @@
       .replace(/"/g, "&quot;");
   }
 
+  // ==================== PRÉVIA DE MÍDIA EM LINKS DE REVIEWS (YOUTUBE / IMAGENS) ====================
+  const REVIEW_URL_REGEX = /(?:https?:\/\/[^\s<>"'`]+|(?:www\.)?(?:youtube\.com\/(?:watch\?[^\s<>"'`]+|(?:shorts|embed|live)\/[A-Za-z0-9_-]{11}[^\s<>"'`]*)|youtu\.be\/[A-Za-z0-9_-]{11}[^\s<>"'`]*|i\.imgur\.com\/[A-Za-z0-9]+(?:\.[a-z0-9]+)?))/gi;
+  const DIRECT_IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+
+  function parseReviewMediaUrl(rawMatch) {
+    let cleaned = String(rawMatch || "").trim().replace(/[.,;:!?\]}'"]+$/g, "");
+    while (cleaned.endsWith(")") && (cleaned.match(/\(/g) || []).length < (cleaned.match(/\)/g) || []).length) {
+      cleaned = cleaned.slice(0, -1);
+    }
+    if (!cleaned) return null;
+
+    const normalizedStr = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+    let urlObj;
+    try {
+      urlObj = new URL(normalizedStr);
+    } catch (_) {
+      return null;
+    }
+    if (urlObj.protocol !== "http:" && urlObj.protocol !== "https:") return null;
+
+    const host = urlObj.hostname.toLowerCase().replace(/^www\./, "");
+    const pathname = urlObj.pathname || "/";
+    const href = urlObj.href;
+
+    // 1. YouTube (watch, youtu.be, shorts, embed, live)
+    if (host === "youtube.com" || host === "m.youtube.com" || host === "music.youtube.com" || host === "youtu.be") {
+      let videoId = "";
+      if (host === "youtu.be") {
+        videoId = pathname.split("/").filter(Boolean)[0] || "";
+      } else if (pathname === "/watch" || pathname === "/watch/") {
+        videoId = urlObj.searchParams.get("v") || "";
+      } else {
+        const segs = pathname.split("/").filter(Boolean);
+        if (segs.length >= 2 && ["shorts", "embed", "live", "v"].includes(segs[0].toLowerCase())) {
+          videoId = segs[1];
+        }
+      }
+      if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+        return {
+          type: "youtube",
+          key: `yt:${videoId}`,
+          href,
+          thumbUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+          label: "YouTube"
+        };
+      }
+      return null;
+    }
+
+    // 2. Imgur (direto i.imgur.com ou página de imagem única imgur.com/<id>)
+    if (host === "i.imgur.com") {
+      const m = pathname.match(/^\/([A-Za-z0-9]{4,16})(?:\.([a-z0-9]+))?$/i);
+      if (m) {
+        const id = m[1];
+        const ext = (m[2] || "").toLowerCase();
+        const imgExt = !ext ? "jpg" : (ext === "gifv" || ext === "mp4" ? "gif" : ext);
+        if (["png", "jpg", "jpeg", "gif", "webp", "avif"].includes(imgExt)) {
+          const imgUrl = `https://i.imgur.com/${id}.${imgExt}`;
+          return {
+            type: "image",
+            key: `img:${imgUrl}`,
+            href,
+            imgUrl,
+            label: "Imgur"
+          };
+        }
+      }
+    }
+    if (host === "imgur.com" || host === "m.imgur.com") {
+      const m = pathname.match(/^\/([A-Za-z0-9]{5,12})\/?$/);
+      if (m) {
+        const imgUrl = `https://i.imgur.com/${m[1]}.jpg`;
+        return {
+          type: "image",
+          key: `img:${imgUrl}`,
+          href,
+          imgUrl,
+          label: "Imgur"
+        };
+      }
+    }
+
+    // 3. Extensão direta de imagem / GIF ou hosts de imagem conhecidos
+    const hasImgExt = DIRECT_IMAGE_EXT_RE.test(pathname);
+    const isKnownImageHost =
+      host === "i.redd.it" ||
+      (host === "pbs.twimg.com" && pathname.startsWith("/media/")) ||
+      host === "i.giphy.com" ||
+      (host === "media.giphy.com" && pathname.startsWith("/media/")) ||
+      host === "media.tenor.com" ||
+      host === "c.tenor.com";
+
+    if (hasImgExt || isKnownImageHost) {
+      let label = /\.gif$/i.test(pathname) ? "GIF" : "Imagem";
+      if (host === "i.redd.it" || host.endsWith(".reddit.com")) label = "Reddit";
+      else if (host === "pbs.twimg.com") label = "X";
+      else if (host.includes("giphy")) label = "Giphy";
+      else if (host.includes("tenor")) label = "Tenor";
+      else if (host.includes("discordapp")) label = "Discord";
+      else if (host.includes("wikimedia.org")) label = "Wikimedia";
+      return {
+        type: "image",
+        key: `img:${href}`,
+        href,
+        imgUrl: href,
+        label
+      };
+    }
+
+    return null;
+  }
+
+  function extractReviewMedia(rawText) {
+    const str = String(rawText || "");
+    if (!str || !/[./]/.test(str)) return [];
+    const matches = str.match(REVIEW_URL_REGEX);
+    if (!matches || !matches.length) return [];
+
+    const items = [];
+    const seen = new Set();
+    for (const raw of matches) {
+      const parsed = parseReviewMediaUrl(raw);
+      if (!parsed || seen.has(parsed.key)) continue;
+      seen.add(parsed.key);
+      items.push(parsed);
+      if (items.length >= 3) break;
+    }
+    return items;
+  }
+
+  const MEDIA_ERROR_HANDLER =
+    "var c=this.closest('.review-media-card');if(c){var p=c.parentElement;c.remove();if(p&&!p.children.length){if(p.id==='review-media-box')p.classList.add('hidden');else p.remove();}}";
+
+  function buildReviewMediaHtml(rawText, opts = {}) {
+    const items = extractReviewMedia(rawText);
+    if (!items.length) return "";
+
+    const cardsHtml = items
+      .map(item => {
+        if (item.type === "youtube") {
+          return `
+            <div class="review-media-card is-youtube">
+              <img class="review-media-img" src="${esc(item.thumbUrl)}" alt="Prévia do vídeo no YouTube" loading="lazy" referrerpolicy="no-referrer" onerror="${MEDIA_ERROR_HANDLER}" />
+              <span class="review-media-badge">${esc(item.label)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="review-media-card is-image">
+            <img class="review-media-img" src="${esc(item.imgUrl)}" alt="Imagem da review" loading="lazy" referrerpolicy="no-referrer" onerror="${MEDIA_ERROR_HANDLER}" />
+            <span class="review-media-badge">${esc(item.label)}</span>
+          </div>
+        `;
+      })
+      .join("");
+
+    if (opts.innerOnly) return cardsHtml;
+    return `<div class="review-media-list">${cardsHtml}</div>`;
+  }
+
+  window.buildReviewMediaHtml = buildReviewMediaHtml;
+
   function normKey(s) {
     return String(s || "")
       .normalize("NFD")
@@ -2037,6 +2199,7 @@
     notifyJustVoted,
     startLivePolling,
     stopLivePolling,
+    buildReviewMediaHtml,
     refresh: () => onEnterView(true)
   };
 })();

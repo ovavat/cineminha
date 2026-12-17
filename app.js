@@ -2528,6 +2528,15 @@ function renderCurrentPhase() {
     Boolean(existingAnswer)
   );
 
+  const reviewMediaBoxEl = document.getElementById("review-media-box");
+  if (reviewMediaBoxEl) {
+    const mediaCardsHtml = typeof window.buildReviewMediaHtml === "function"
+      ? window.buildReviewMediaHtml(displayedReview, { innerOnly: true })
+      : "";
+    reviewMediaBoxEl.innerHTML = mediaCardsHtml;
+    reviewMediaBoxEl.classList.toggle("hidden", !mediaCardsHtml);
+  }
+
   const revealCard = document.getElementById("reveal-card");
   if (!existingAnswer) {
     revealCard.classList.add("hidden");

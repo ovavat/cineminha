@@ -420,6 +420,7 @@ html, body {
   letter-spacing: -0.016em;
   color: var(--text-primary);
   word-wrap: break-word;
+  overflow-wrap: anywhere;
   white-space: pre-line;
 }
 
@@ -5824,6 +5825,7 @@ body.newyear-mode .app-shell {
   line-height: 1.44;
   color: var(--text-primary);
   word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* Reviews de usuários dentro do modal do DVD 3D (aberto pelo IMDb do Ovavat) */
@@ -5887,4 +5889,92 @@ body.newyear-mode .app-shell {
 .rate-live-pill.is-empty {
   background: var(--bg-tertiary);
   color: var(--text-tertiary);
+}
+
+/* ==================== PRÉVIA DE MÍDIA EM LINKS DE REVIEWS ==================== */
+.review-media-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 0;
+}
+
+.review-media-list.hidden {
+  display: none !important;
+}
+
+.review-media-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--border-card);
+  background: var(--bg-tertiary);
+  user-select: none;
+}
+
+.review-media-card.is-youtube {
+  aspect-ratio: 16 / 9;
+  max-height: 220px;
+  background: #0d0d10;
+}
+
+.review-media-card.is-youtube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.36) 0%,
+    rgba(0, 0, 0, 0) 40%
+  );
+  pointer-events: none;
+}
+
+.review-media-card.is-youtube .review-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.review-media-card.is-image {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-theme="dark"] .review-media-card.is-image {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.review-media-card.is-image .review-media-img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 230px;
+  object-fit: contain;
+  display: block;
+}
+
+.review-media-badge {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(15, 15, 18, 0.68);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  pointer-events: none;
 }
