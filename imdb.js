@@ -26,6 +26,8 @@
     allMovies: [],
     votesList: [],
     dataHash: "",
+    lastRenderedReviewsSig: "",
+    renderedReviewKeys: new Set(),
     optimisticVotes: [],
     livePollTimer: null,
     liveRateMovie: "",
@@ -1035,9 +1037,28 @@
     const avgRowEl = document.getElementById("rate-live-averages");
     if (!cardEl || !listEl) return;
 
+    const prevMovie = st.liveRateMovie;
     st.liveRateMovie = movieTitle || "";
+    if (normKey(prevMovie) !== normKey(st.liveRateMovie)) {
+      st.lastRenderedReviewsSig = "";
+      st.renderedReviewKeys = new Set();
+    }
+
     const votes = getVotesForMovie(movieTitle);
     const myVoterKey = normKey(getCurrentRateVoterName());
+
+    // Assinatura determinística: se os dados visíveis não mudaram, não toca no DOM (zero flicker!)
+    const sig = `${normKey(movieTitle)}|${myVoterKey}|` + votes
+      .map(v => `${normKey(v.author)}:${v.nota}:${v.riso ?? ""}:${v.lacre ?? ""}:${v.text}`)
+      .join("||");
+    if (sig === st.lastRenderedReviewsSig && listEl.children.length > 0) {
+      return;
+    }
+
+    const hadRenderedBefore = st.renderedReviewKeys.size > 0;
+    const prevKeys = st.renderedReviewKeys;
+    const nextKeys = new Set();
+    st.lastRenderedReviewsSig = sig;
 
     if (countEl) {
       countEl.textContent = `${votes.length} ${votes.length === 1 ? "voto" : "votos"}`;
@@ -1074,18 +1095,22 @@
     }
 
     if (!votes.length) {
+      st.renderedReviewKeys = nextKeys;
       listEl.innerHTML = `<p class="leaderboard-empty">Aguardando as avaliações da galera chegarem...</p>`;
       return;
     }
 
     listEl.innerHTML = votes
       .map(v => {
+        const itemKey = `${normKey(v.author)}|${v.nota}|${v.riso ?? ""}|${v.lacre ?? ""}|${v.text}`;
+        nextKeys.add(itemKey);
+        const isNew = hadRenderedBefore && !prevKeys.has(itemKey);
         const isMe = myVoterKey && normKey(v.author) === myVoterKey;
         const textHtml = v.text
           ? `<p class="rate-live-quote">“${esc(v.text)}”</p>`
           : "";
         return `
-          <article class="rate-live-review-item${isMe ? " is-me" : ""}">
+          <article class="rate-live-review-item${isMe ? " is-me" : ""}${isNew ? " is-new" : ""}">
             <div class="rate-live-review-top">
               <div class="rate-live-author-wrap">
                 <strong class="rate-live-author">${esc(v.author)}</strong>
@@ -1102,6 +1127,8 @@
         `;
       })
       .join("");
+
+    st.renderedReviewKeys = nextKeys;
   }
 
   async function renderRateLiveReviews(movieTitle, forceFetch = false) {

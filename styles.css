@@ -4445,17 +4445,22 @@ body.newyear-mode .app-shell {
 }
 
 .rate-voted-card {
-  padding: 26px 20px 24px;
+  padding: 15px 16px;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.rate-voted-row {
+  display: flex;
   align-items: center;
-  text-align: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .rate-voted-emblem {
-  width: 56px;
-  height: 56px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: rgba(52, 199, 89, 0.14);
   border: 1.5px solid rgba(52, 199, 89, 0.34);
@@ -4463,24 +4468,32 @@ body.newyear-mode .app-shell {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 2px;
-  box-shadow: 0 6px 18px -4px rgba(52, 199, 89, 0.28);
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px -4px rgba(52, 199, 89, 0.25);
+}
+
+.rate-voted-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
 }
 
 .rate-voted-title {
-  font-size: 1.14rem;
+  font-size: 0.98rem;
   font-weight: 800;
   letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text-primary);
   margin: 0;
 }
 
 .rate-voted-text {
-  font-size: 0.88rem;
-  line-height: 1.45;
+  font-size: 0.78rem;
+  line-height: 1.38;
   color: var(--text-secondary);
   margin: 0;
-  max-width: 310px;
 }
 
 .rate-voted-text strong {
@@ -4489,17 +4502,16 @@ body.newyear-mode .app-shell {
 }
 
 .rate-sheet-btn {
-  margin-top: 8px;
+  margin-top: 0;
   width: 100%;
-  max-width: 280px;
-  height: 46px;
-  padding: 0 18px;
+  height: 40px;
+  padding: 0 16px;
   border: none;
-  border-radius: 14px;
+  border-radius: 12px;
   background: #34C759;
   color: #FFFFFF;
   font-family: var(--font-apple);
-  font-size: 0.92rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
@@ -4507,8 +4519,8 @@ body.newyear-mode .app-shell {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  box-shadow: 0 8px 20px -4px rgba(52, 199, 89, 0.42);
+  gap: 7px;
+  box-shadow: 0 6px 16px -4px rgba(52, 199, 89, 0.38);
   transition: transform 0.14s ease, filter 0.14s ease;
 }
 
@@ -5482,7 +5494,7 @@ body.newyear-mode .app-shell {
 
 .rate-live-avg-icon {
   position: absolute;
-  left: calc(100% + 5px);
+  right: calc(100% + 5px);
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.78rem;
@@ -5503,6 +5515,9 @@ body.newyear-mode .app-shell {
   border-radius: 14px;
   background: var(--bg-secondary);
   border: 0.5px solid var(--border-card);
+}
+
+.rate-live-review-item.is-new {
   animation: liveReviewIn 0.24s ease;
 }
 
