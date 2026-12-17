@@ -235,13 +235,18 @@
 
   async function updateProfilePushUI() {
     const section = document.getElementById("profile-push-section");
-    const subEl = document.getElementById("profile-push-sub");
     const btnEl = document.getElementById("btn-profile-push-toggle");
-    if (!section || !subEl || !btnEl) return;
+    if (!section || !btnEl) return;
+
+    // Exibe apenas em dispositivos móveis (Android / iOS)
+    if (!isMobileDevice()) {
+      section.classList.add("hidden");
+      return;
+    }
+    section.classList.remove("hidden");
 
     // Caso iOS fora da Tela de Início (Safari aba normal)
     if (isIosDevice() && !isStandalonePwa()) {
-      subEl.textContent = "No iPhone, adicione à Tela de Início para ativar";
       btnEl.textContent = "Como ativar";
       btnEl.classList.remove("is-active");
       btnEl.disabled = false;
@@ -250,7 +255,6 @@
     }
 
     if (!isPushSupported()) {
-      subEl.textContent = "Indisponível neste navegador";
       btnEl.textContent = "Indisponível";
       btnEl.classList.remove("is-active");
       btnEl.disabled = true;
@@ -259,7 +263,6 @@
     }
 
     if (Notification.permission === "denied") {
-      subEl.textContent = "Bloqueadas nas configurações do navegador";
       btnEl.textContent = "Bloqueado";
       btnEl.classList.remove("is-active");
       btnEl.disabled = true;
@@ -269,13 +272,11 @@
 
     const sub = Notification.permission === "granted" ? await getCurrentSubscription() : null;
     if (sub) {
-      subEl.textContent = "Ativas • Lembrete de streak às 23h";
       btnEl.textContent = "Desativar";
       btnEl.classList.add("is-active");
       btnEl.disabled = false;
       btnEl.dataset.action = "disable";
     } else {
-      subEl.textContent = "Lembrete de streak às 23h e avisos";
       btnEl.textContent = "Ativar";
       btnEl.classList.remove("is-active");
       btnEl.disabled = false;

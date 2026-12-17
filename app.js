@@ -4507,11 +4507,13 @@ function renderProfileView() {
   const navProfileBtn = document.getElementById("btn-profile-modal");
   const connectedPill = document.getElementById("profile-connected-pill");
   const connectedUsernameEl = document.getElementById("profile-connected-username");
+  const logoutBtn = document.getElementById("btn-profile-logout");
   const logoutTextEl = document.getElementById("btn-profile-logout-text");
 
   if (!state.profileSession || !state.profileSession.username) {
     authCard?.classList.remove("hidden");
     userCard?.classList.add("hidden");
+    logoutBtn?.classList.add("hidden");
     connectedPill?.classList.add("hidden");
     navProfileBtn?.classList.remove("is-logged-in");
     if (modalTitleEl) modalTitleEl.textContent = "Seu Perfil";
@@ -4520,6 +4522,7 @@ function renderProfileView() {
 
   authCard?.classList.add("hidden");
   userCard?.classList.remove("hidden");
+  logoutBtn?.classList.remove("hidden");
   connectedPill?.classList.remove("hidden");
   navProfileBtn?.classList.add("is-logged-in");
 
