@@ -41,6 +41,7 @@ const STORAGE_KEYS = {
   FORM_MOVIE: "ovavat_form_movie_v3",
   FORM_VOTER: "ovavat_form_voter_v2_popup",
   FORM_VOTED_MOVIE: "ovavat_form_voted_movie_v1",
+  FORM_OUTRE_PROMPTED_MOVIE: "ovavat_form_outre_prompted_movie_v1",
   NY_INTRO_SEEN_YEAR: "ovavat_ny_intro_seen_year_v1"
 };
 
@@ -3122,9 +3123,7 @@ function switchMainTab(tabName, options = {}) {
 
     setDvd3dMode(true);
     renderRateMovieView();
-    if (!getSavedRateVoter() && !isCurrentRateMovieVoted() && !isCurrentRateMovieExpired()) {
-      openRateVoterModal();
-    }
+    maybePromptRateVoterModal();
     syncFormMovieFromGoogleForms();
     refreshSheetForRateView();
     if (isCurrentRateMovieVoted()) {
@@ -3232,6 +3231,29 @@ function openRateVoterModal() {
   document.getElementById("modal-rate-voter")?.classList.remove("hidden");
 }
 
+function maybePromptRateVoterModal() {
+  if (state.activeTab !== "rate") return;
+  if (isCurrentRateMovieVoted() || isCurrentRateMovieExpired()) return;
+
+  const saved = getSavedRateVoter();
+  if (saved && saved !== "Outre") return;
+
+  const cleanMovie = (state.rateMovieTitle || "A Concepção").trim();
+  if (!cleanMovie) return;
+
+  if (saved === "Outre") {
+    try {
+      const lastPrompted = localStorage.getItem(STORAGE_KEYS.FORM_OUTRE_PROMPTED_MOVIE) || "";
+      if (lastPrompted === cleanMovie) return;
+    } catch (_) {}
+  }
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.FORM_OUTRE_PROMPTED_MOVIE, cleanMovie);
+  } catch (_) {}
+  openRateVoterModal();
+}
+
 function selectRateVoter(voterName, options = {}) {
   const { persist = true, closeModal = false } = options;
   const chosen = voterName && FORM_VOTER_NAMES.includes(voterName) ? voterName : "Outre";
@@ -3240,6 +3262,10 @@ function selectRateVoter(voterName, options = {}) {
   if (persist) {
     try {
       localStorage.setItem(STORAGE_KEYS.FORM_VOTER, chosen);
+      if (chosen === "Outre") {
+        const cleanMovie = (state.rateMovieTitle || "A Concepção").trim();
+        if (cleanMovie) localStorage.setItem(STORAGE_KEYS.FORM_OUTRE_PROMPTED_MOVIE, cleanMovie);
+      }
     } catch (_) {}
 
     const stats = getStats();
@@ -3694,7 +3720,7 @@ function renderRateMovieView() {
       ? "Tempo de votação deste filme encerrado."
       : "Escreva sua review...";
   }
-  if (windowExpired) {
+  if (windowExpired || alreadyVoted) {
     document.getElementById("modal-rate-voter")?.classList.add("hidden");
   }
 
@@ -3777,6 +3803,7 @@ async function syncFormMovieFromGoogleForms() {
       } catch (_) {}
       if (changed && state.activeTab === "rate") {
         renderRateMovieView();
+        maybePromptRateVoterModal();
       }
     }
   } finally {
