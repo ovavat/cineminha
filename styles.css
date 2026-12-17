@@ -1955,8 +1955,8 @@ html, body {
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 56px);
-  max-width: 268px;
+  width: calc(100% - 36px);
+  max-width: 320px;
   z-index: 90;
   pointer-events: none;
 }
@@ -1967,7 +1967,7 @@ html, body {
   width: 100%;
   height: 56px;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   align-items: stretch;
   padding: 4px;
   border-radius: 999px;
@@ -2047,7 +2047,7 @@ html, body {
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 4);
+  width: calc((100% - 8px) / 5);
   border-radius: 999px;
   background: linear-gradient(
     180deg,
@@ -4494,6 +4494,7 @@ body.newyear-mode .app-shell {
   max-width: 280px;
   height: 46px;
   padding: 0 18px;
+  border: none;
   border-radius: 14px;
   background: #34C759;
   color: #FFFFFF;
@@ -4502,6 +4503,7 @@ body.newyear-mode .app-shell {
   font-weight: 700;
   letter-spacing: -0.01em;
   text-decoration: none;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -4516,4 +4518,1054 @@ body.newyear-mode .app-shell {
 
 .rate-sheet-btn:active {
   transform: scale(0.97);
+}
+
+/* ============================================================================
+   IMDb DO OVAVAT (BÚSSOLA 4 QUADRANTES + LISTA COMPLETA)
+   ============================================================================ */
+.imdb-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 108px;
+}
+
+/* Picker de Ano (mesmo estilo do seletor de usuário na aba Avaliar) */
+#modal-imdb-year .ios-sheet {
+  gap: 6px;
+}
+
+#modal-imdb-year .sheet-body {
+  gap: 0;
+}
+
+#modal-imdb-year .rate-voter-modal-sub {
+  margin: 0 0 12px;
+}
+
+.imdb-year-top-btn {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 11px 10px;
+  font-size: 0.9rem;
+  border-radius: 13px;
+}
+
+.imdb-year-modal-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 22px 0 10px;
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.imdb-year-modal-divider::before,
+.imdb-year-modal-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--separator);
+}
+
+.imdb-year-legacy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.imdb-year-legacy-grid .rate-name-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 10px 6px;
+  font-size: 0.88rem;
+  border-radius: 13px;
+}
+
+.imdb-year-chip-sub {
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.72;
+}
+
+.imdb-year-all-chip {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.compass-legacy-note {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Card da Bússola */
+.compass-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quad-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.quad-filter-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.quad-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--separator);
+  opacity: 0.7;
+  margin: 0 1px;
+}
+
+.quad-chip {
+  appearance: none;
+  flex-shrink: 0;
+  border: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, background 0.18s ease, box-shadow 0.18s ease, color 0.16s ease;
+}
+
+.quad-chip:active {
+  transform: scale(0.92);
+}
+
+.quad-chip-all {
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px 0 8px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-apple);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.quad-chip-all.active {
+  background: var(--text-primary);
+  color: var(--bg-card);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+}
+
+.quad-mosaic {
+  width: 13px;
+  height: 13px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 1.5px;
+  flex-shrink: 0;
+}
+
+.quad-mosaic span {
+  border-radius: 2px;
+  display: block;
+}
+
+.quad-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  padding: 0;
+  position: relative;
+  background: var(--q-tint);
+  color: #ffffff;
+}
+
+.quad-swatch-core {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--q-color);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: width 0.18s ease, height 0.18s ease, box-shadow 0.18s ease;
+}
+
+.quad-swatch svg {
+  width: 11px;
+  height: 11px;
+  opacity: 0;
+  transform: scale(0.5);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.quad-swatch.active {
+  background: var(--q-color);
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 3.5px var(--q-color), 0 4px 10px var(--q-glow);
+  transform: scale(1.04);
+}
+
+.quad-swatch.active .quad-swatch-core {
+  width: 28px;
+  height: 28px;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.32);
+}
+
+.quad-swatch.active svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Palco da Bússola */
+.compass-stage-shell {
+  display: grid;
+  grid-template-columns: 14px 1fr 14px;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  justify-items: center;
+  row-gap: 6px;
+  column-gap: 5px;
+}
+
+.axis-label {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.axis-top { grid-column: 2; grid-row: 1; }
+.axis-bottom { grid-column: 2; grid-row: 3; }
+
+.axis-side-slot {
+  width: 14px;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.axis-side-left {
+  grid-column: 1;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.axis-side-right {
+  grid-column: 3;
+  grid-row: 2;
+  justify-self: end;
+}
+
+.axis-left {
+  transform: rotate(-90deg);
+  transform-origin: center center;
+}
+
+.axis-right {
+  transform: rotate(90deg);
+  transform-origin: center center;
+}
+
+.compass-plot-wrap {
+  grid-column: 2;
+  grid-row: 2;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--separator);
+  touch-action: none;
+  cursor: crosshair;
+  background: var(--bg-secondary);
+}
+
+.compass-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.q-tl { fill: rgba(239, 68, 68, 0.16); }
+.q-tr { fill: rgba(59, 130, 246, 0.17); }
+.q-bl { fill: rgba(34, 197, 94, 0.16); }
+.q-br { fill: rgba(168, 85, 247, 0.17); }
+
+[data-theme="dark"] .q-tl { fill: rgba(248, 113, 113, 0.18); }
+[data-theme="dark"] .q-tr { fill: rgba(96, 165, 250, 0.19); }
+[data-theme="dark"] .q-bl { fill: rgba(74, 222, 128, 0.16); }
+[data-theme="dark"] .q-br { fill: rgba(192, 132, 252, 0.2); }
+
+.compass-grid-line {
+  stroke: rgba(120, 120, 128, 0.18);
+  stroke-width: 1;
+}
+
+[data-theme="dark"] .compass-grid-line {
+  stroke: rgba(255, 255, 255, 0.08);
+}
+
+.compass-axis-line {
+  stroke: rgba(60, 60, 67, 0.42);
+  stroke-width: 1.5;
+}
+
+[data-theme="dark"] .compass-axis-line {
+  stroke: rgba(255, 255, 255, 0.28);
+}
+
+.compass-tick-text {
+  font-family: var(--font-apple);
+  font-size: 9.5px;
+  font-weight: 700;
+  fill: var(--text-tertiary);
+  user-select: none;
+  pointer-events: none;
+}
+
+.compass-dot {
+  fill: var(--text-primary);
+  stroke: var(--bg-card);
+  stroke-width: 1.6;
+  transition: r 0.16s ease, fill 0.16s ease, opacity 0.18s ease;
+  cursor: pointer;
+}
+
+.compass-dot.is-dimmed {
+  opacity: 0.22;
+}
+
+.compass-dot.is-selected {
+  fill: var(--accent);
+  stroke: #ffffff;
+  stroke-width: 2.2;
+}
+
+.compass-dot-halo {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 0.55;
+  pointer-events: none;
+  animation: haloPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 0.18; }
+}
+
+.compass-crosshair {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* Inspetor do Filme Selecionado */
+.compass-inspector {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-card);
+  min-height: 66px;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.12s ease;
+}
+
+.compass-inspector.has-selection {
+  border-color: var(--accent-border);
+  background: linear-gradient(135deg, var(--accent-tint) 0%, var(--bg-secondary) 70%);
+  cursor: pointer;
+}
+
+.compass-inspector.has-selection:active {
+  transform: scale(0.985);
+}
+
+.inspector-poster {
+  width: 34px;
+  height: 50px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.inspector-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inspector-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inspector-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.movie-rank-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+  border: 0.5px solid var(--border-card);
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.35;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.movie-rank-badge svg {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.movie-row.is-selected .movie-rank-badge,
+.compass-inspector.has-selection .movie-rank-badge {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+.inspector-placeholder {
+  width: 100%;
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+/* Lista de Filmes */
+.movies-table-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.movies-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.movies-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.movies-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.movies-search-input {
+  width: 100%;
+  border: 1px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-apple);
+  font-size: 0.86rem;
+  font-weight: 500;
+  padding: 9px 12px 9px 36px;
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.16s ease;
+}
+
+.movies-search-input:focus {
+  border-color: var(--accent);
+}
+
+.movies-sort-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sort-pills {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.sort-pill {
+  appearance: none;
+  border: 1px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-family: var(--font-apple);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+}
+
+.sort-pill.active {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .sort-pill.is-metric-active {
+    background: var(--accent-tint);
+    border-color: var(--accent-border);
+    color: var(--accent);
+  }
+
+  .sort-pill.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #ffffff;
+  }
+}
+
+.movies-count-caption {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.movies-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px 4px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+.movies-list-head-left {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.movies-list-head-metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--metric-cols, 3), 44px);
+  gap: 5px;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+
+.movies-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.movie-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.movie-row:active {
+  transform: scale(0.985);
+}
+
+.movie-row.is-selected {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+}
+
+.movie-row-poster {
+  width: 30px;
+  height: 44px;
+  border-radius: 5px;
+  object-fit: cover;
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.movie-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.movie-row-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.movie-row-date {
+  font-size: 0.69rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.movie-row-qdot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.movie-row-metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--metric-cols, 3), 44px);
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.heat-pill {
+  height: 28px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.73rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.inspector-metrics {
+  display: grid;
+  grid-template-columns: repeat(var(--metric-cols, 3), 42px);
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.inspector-metrics .heat-pill {
+  height: 26px;
+  font-size: 0.7rem;
+}
+
+.head-metric-slash {
+  display: none;
+}
+
+@media (min-width: 601px) {
+  .movies-table-card[data-mode="riso"] .movies-list-head-metrics {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+
+  .movies-table-card[data-mode="riso"] .movies-list-head-metrics [data-metric="nota"] {
+    width: 48px;
+    text-align: center;
+    margin-right: 6px;
+    font-size: 0.76rem;
+  }
+
+  .movies-table-card[data-mode="riso"] .movies-list-head-metrics [data-metric="riso"],
+  .movies-table-card[data-mode="riso"] .movies-list-head-metrics [data-metric="lacre"] {
+    font-size: 0.68rem;
+  }
+
+  .movies-table-card[data-mode="riso"] .movies-list-head-metrics .head-metric-slash {
+    display: inline;
+    font-size: 0.64rem;
+    font-weight: 700;
+    opacity: 0.5;
+    margin: 0 3px;
+  }
+
+  .movies-table-card[data-mode="riso"] .movie-row-metrics,
+  .inspector-metrics.is-riso-layout {
+    grid-template-columns: 48px 42px;
+    grid-template-rows: 18px 18px;
+    gap: 3px 6px;
+    align-items: center;
+  }
+
+  .movies-table-card[data-mode="riso"] .movie-row-metrics [data-metric="nota"],
+  .inspector-metrics.is-riso-layout [data-metric="nota"] {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    height: 28px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+
+  .movies-table-card[data-mode="riso"] .movie-row-metrics [data-metric="riso"],
+  .inspector-metrics.is-riso-layout [data-metric="riso"] {
+    grid-column: 2;
+    grid-row: 1;
+    height: 18px;
+    font-size: 0.65rem;
+    border-radius: 5px;
+  }
+
+  .movies-table-card[data-mode="riso"] .movie-row-metrics [data-metric="lacre"],
+  .inspector-metrics.is-riso-layout [data-metric="lacre"] {
+    grid-column: 2;
+    grid-row: 2;
+    height: 18px;
+    font-size: 0.65rem;
+    border-radius: 5px;
+  }
+
+  .movies-table-card[data-mode="idade"] .movies-list-head-metrics {
+    grid-template-columns: 48px 42px;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .movies-table-card[data-mode="idade"] .movies-list-head-metrics [data-metric="nota"] {
+    font-size: 0.76rem;
+  }
+
+  .movies-table-card[data-mode="idade"] .movies-list-head-metrics [data-metric="idade"] {
+    font-size: 0.68rem;
+  }
+
+  .movies-table-card[data-mode="idade"] .movie-row-metrics,
+  .inspector-metrics.is-idade-layout {
+    grid-template-columns: 48px 42px;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .movies-table-card[data-mode="idade"] .movie-row-metrics [data-metric="nota"],
+  .inspector-metrics.is-idade-layout [data-metric="nota"] {
+    height: 28px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+
+  .movies-table-card[data-mode="idade"] .movie-row-metrics [data-metric="idade"],
+  .inspector-metrics.is-idade-layout [data-metric="idade"] {
+    height: 18px;
+    font-size: 0.65rem;
+    border-radius: 5px;
+  }
+
+  .movies-table-card[data-mode="all_nota"] .movies-list-head-metrics,
+  .movies-table-card[data-mode="all_nota"] .movie-row-metrics {
+    grid-template-columns: 48px;
+  }
+
+  .movies-table-card[data-mode="all_nota"] .movie-row-metrics [data-metric="nota"] {
+    height: 28px;
+    font-size: 0.78rem;
+    border-radius: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .movies-table-card {
+    --metric-cols: 1 !important;
+  }
+
+  .movies-table-card[data-mobile-metric="nota"] .movies-list-head-metrics > :not([data-metric="nota"]),
+  .movies-table-card[data-mobile-metric="nota"] .movie-row-metrics > :not([data-metric="nota"]),
+  .movies-table-card[data-mobile-metric="riso"] .movies-list-head-metrics > :not([data-metric="riso"]),
+  .movies-table-card[data-mobile-metric="riso"] .movie-row-metrics > :not([data-metric="riso"]),
+  .movies-table-card[data-mobile-metric="lacre"] .movies-list-head-metrics > :not([data-metric="lacre"]),
+  .movies-table-card[data-mobile-metric="lacre"] .movie-row-metrics > :not([data-metric="lacre"]),
+  .movies-table-card[data-mobile-metric="idade"] .movies-list-head-metrics > :not([data-metric="idade"]),
+  .movies-table-card[data-mobile-metric="idade"] .movie-row-metrics > :not([data-metric="idade"]) {
+    display: none;
+  }
+
+  .compass-inspector.has-selection {
+    padding: 10px 11px;
+    gap: 10px;
+  }
+
+  .inspector-poster {
+    width: 44px;
+    height: 66px;
+    border-radius: 7px;
+  }
+
+  .inspector-title {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .inspector-metrics {
+    grid-template-columns: 44px !important;
+    gap: 3px;
+  }
+
+  .inspector-metrics .heat-pill {
+    height: 20px;
+    border-radius: 6px;
+    font-size: 0.67rem;
+  }
+}
+
+/* ============================================================================
+   AVALIAÇÕES DA SESSÃO AO VIVO (EXIBIDAS NA ABA VOTAÇÃO APÓS VOTAR)
+   ============================================================================ */
+.rate-live-reviews-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rate-live-top-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rate-live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ios-green-tint);
+  color: var(--ios-green);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.rate-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ios-green);
+  box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.55);
+  animation: livePulseDot 1.8s ease-out infinite;
+}
+
+@keyframes livePulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(52, 199, 89, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(52, 199, 89, 0); }
+}
+
+.rate-live-count {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-live-title {
+  font-size: 1.16rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.rate-live-averages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.rate-live-avg-chip {
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-live-avg-icon {
+  font-size: 0.78rem;
+}
+
+.rate-live-reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rate-live-review-item {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+  animation: liveReviewIn 0.24s ease;
+}
+
+.rate-live-review-item.is-me {
+  background: var(--accent-tint);
+  border-color: var(--accent-border);
+}
+
+@keyframes liveReviewIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.rate-live-review-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rate-live-author-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rate-live-author {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rate-live-you-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+
+.rate-live-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.rate-live-pill {
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-live-quote {
+  margin: 0;
+  font-size: 0.83rem;
+  font-weight: 500;
+  line-height: 1.44;
+  color: var(--text-primary);
+  word-break: break-word;
 }

@@ -3010,7 +3010,7 @@ function showToast(msg) {
 // 11B. POKÉDEX DE FILMES (ESTILO POKÉMON GO COM DVDS 3D) & LIQUID GLASS NAV
 // ============================================================================
 
-function switchMainTab(tabName) {
+function switchMainTab(tabName, options = {}) {
   // Ao trocar de aba, desativa a visualização temporária de todos os DVDs (easter egg 10x em "Todos")
   state.pokedexPreviewAll = false;
   state.pokedexTodosClicks = 0;
@@ -3018,14 +3018,16 @@ function switchMainTab(tabName) {
   const glider = document.getElementById("liquid-glass-glider");
   const btnGame = document.getElementById("nav-tab-game");
   const btnPokedex = document.getElementById("nav-tab-pokedex");
-  const btnRate = document.getElementById("nav-tab-rate");
   const btnProfile = document.getElementById("nav-tab-profile");
+  const btnRate = document.getElementById("nav-tab-rate");
+  const btnImdb = document.getElementById("nav-tab-imdb");
   const progressSection = document.getElementById("progress-header-section");
   const gameView = document.getElementById("game-view");
   const summaryView = document.getElementById("summary-view");
   const pokedexView = document.getElementById("pokedex-view");
   const rateView = document.getElementById("rate-view");
   const profileView = document.getElementById("profile-view");
+  const imdbView = document.getElementById("imdb-view");
 
   if (glider) {
     // Efeito elástico rápido de gota líquida iOS 27 ao clicar ou soltar
@@ -3041,11 +3043,15 @@ function switchMainTab(tabName) {
 
   btnGame?.classList.remove("active");
   btnPokedex?.classList.remove("active");
-  btnRate?.classList.remove("active");
   btnProfile?.classList.remove("active");
+  btnRate?.classList.remove("active");
+  btnImdb?.classList.remove("active");
 
   if (tabName !== "rate") {
     cancelNotaPostersAutoScroll();
+  }
+  if (tabName !== "imdb" && tabName !== "rate") {
+    window.OvavatImdb?.stopLivePolling();
   }
 
   if (tabName === "pokedex") {
@@ -3057,12 +3063,29 @@ function switchMainTab(tabName) {
     summaryView?.classList.add("hidden");
     rateView?.classList.add("hidden");
     profileView?.classList.add("hidden");
+    imdbView?.classList.add("hidden");
     pokedexView?.classList.remove("hidden");
 
     renderPokedexView();
     window.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (tabName === "rate") {
+  } else if (tabName === "profile") {
     if (glider) glider.style.setProperty("--glider-idx", "2");
+    btnProfile?.classList.add("active");
+
+    progressSection?.classList.add("hidden");
+    gameView?.classList.add("hidden");
+    summaryView?.classList.add("hidden");
+    pokedexView?.classList.add("hidden");
+    rateView?.classList.add("hidden");
+    imdbView?.classList.add("hidden");
+    profileView?.classList.remove("hidden");
+
+    renderProfileView();
+    loadLeaderboardFromCloud();
+    window.OvavatWrapped?.checkLaunchPopup();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else if (tabName === "rate") {
+    if (glider) glider.style.setProperty("--glider-idx", "3");
     btnRate?.classList.add("active");
 
     progressSection?.classList.add("hidden");
@@ -3070,6 +3093,7 @@ function switchMainTab(tabName) {
     summaryView?.classList.add("hidden");
     pokedexView?.classList.add("hidden");
     profileView?.classList.add("hidden");
+    imdbView?.classList.add("hidden");
     rateView?.classList.remove("hidden");
 
     setDvd3dMode(true);
@@ -3079,21 +3103,25 @@ function switchMainTab(tabName) {
     }
     syncFormMovieFromGoogleForms();
     refreshSheetForRateView();
+    if (isCurrentRateMovieVoted()) {
+      window.OvavatImdb?.renderRateLiveReviews(state.rateMovieTitle || "A Concepção", true);
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
-  } else if (tabName === "profile") {
-    if (glider) glider.style.setProperty("--glider-idx", "3");
-    btnProfile?.classList.add("active");
+  } else if (tabName === "imdb") {
+    if (glider) glider.style.setProperty("--glider-idx", "4");
+    btnImdb?.classList.add("active");
 
     progressSection?.classList.add("hidden");
     gameView?.classList.add("hidden");
     summaryView?.classList.add("hidden");
     pokedexView?.classList.add("hidden");
     rateView?.classList.add("hidden");
-    profileView?.classList.remove("hidden");
+    profileView?.classList.add("hidden");
+    imdbView?.classList.remove("hidden");
 
-    renderProfileView();
-    loadLeaderboardFromCloud();
-    window.OvavatWrapped?.checkLaunchPopup();
+    if (!options.skipAutoLoad) {
+      window.OvavatImdb?.onEnterView();
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   } else {
     if (glider) glider.style.setProperty("--glider-idx", "0");
@@ -3102,6 +3130,7 @@ function switchMainTab(tabName) {
     pokedexView?.classList.add("hidden");
     rateView?.classList.add("hidden");
     profileView?.classList.add("hidden");
+    imdbView?.classList.add("hidden");
     progressSection?.classList.remove("hidden");
 
     if (state.completed) {
@@ -3612,6 +3641,16 @@ function renderRateMovieView() {
   if (votedCardEl) {
     votedCardEl.classList.toggle("hidden", !alreadyVoted);
   }
+  const liveReviewsCardEl = document.getElementById("rate-live-reviews-card");
+  if (liveReviewsCardEl) {
+    liveReviewsCardEl.classList.toggle("hidden", !alreadyVoted);
+    if (alreadyVoted) {
+      window.OvavatImdb?.renderRateLiveReviews(movieName, false);
+      window.OvavatImdb?.startLivePolling();
+    } else if (state.activeTab === "rate") {
+      window.OvavatImdb?.stopLivePolling();
+    }
+  }
   if (voterPickerBtn) {
     const lockPicker = alreadyVoted || windowExpired;
     voterPickerBtn.disabled = lockPicker;
@@ -3763,6 +3802,13 @@ async function handleRateFormSubmit(e) {
     });
 
     markRateMovieVoted(movieTitle);
+    window.OvavatImdb?.notifyJustVoted(movieTitle, {
+      author: state.rateSelectedVoter,
+      nota: Number(nota),
+      riso: Number(riso),
+      lacre: Number(lacre),
+      text: critica.trim()
+    });
     showToast(`Avaliação de "${movieTitle}" enviada! 🎬`);
     const criticaEl = document.getElementById("rate-input-critica");
     if (criticaEl) criticaEl.value = "";
@@ -4905,15 +4951,16 @@ function bindEvents() {
     document.getElementById("modal-stats").classList.remove("hidden");
   });
 
-  // Navegação Liquid Glass (Jogo / Coleção / Avaliar / Ranking) com suporte a toque E arraste contínuo da gota líquida iOS 27
+  // Navegação Liquid Glass (Jogo / DVDs / Ranking / Votação / IMDb) com suporte a toque E arraste contínuo da gota líquida iOS 27
   const navShell = document.getElementById("liquid-glass-shell");
   const navGlider = document.getElementById("liquid-glass-glider");
-  const navTabs = ["game", "pokedex", "rate", "profile"];
+  const navTabs = ["game", "pokedex", "profile", "rate", "imdb"];
   const navButtons = [
     document.getElementById("nav-tab-game"),
     document.getElementById("nav-tab-pokedex"),
+    document.getElementById("nav-tab-profile"),
     document.getElementById("nav-tab-rate"),
-    document.getElementById("nav-tab-profile")
+    document.getElementById("nav-tab-imdb")
   ];
 
   let navDragState = {
@@ -4926,23 +4973,23 @@ function bindEvents() {
   };
 
   function getTabIdxFromName(tabName) {
-    if (tabName === "pokedex") return 1;
-    if (tabName === "rate") return 2;
-    if (tabName === "profile") return 3;
-    return 0;
+    const idx = navTabs.indexOf(tabName);
+    return idx >= 0 ? idx : 0;
   }
 
   function computeContinuousIdxFromClientX(clientX) {
     if (!navShell) return 0;
     const rect = navShell.getBoundingClientRect();
     const pad = 4;
+    const tabCount = navTabs.length;
+    const maxIdx = tabCount - 1;
     const innerWidth = Math.max(1, rect.width - pad * 2);
-    const pillWidth = innerWidth / 4;
+    const pillWidth = innerWidth / tabCount;
     // Posição do centro da pílula seguindo o dedo
     const rawIdx = (clientX - rect.left - pad - pillWidth / 2) / pillWidth;
     // Resistência elástica sutil nas extremidades (rubber-band iOS)
     if (rawIdx < 0) return Math.max(-0.12, rawIdx * 0.25);
-    if (rawIdx > 3) return Math.min(3.12, 3 + (rawIdx - 3) * 0.25);
+    if (rawIdx > maxIdx) return Math.min(maxIdx + 0.12, maxIdx + (rawIdx - maxIdx) * 0.25);
     return rawIdx;
   }
 
@@ -4980,7 +5027,7 @@ function bindEvents() {
         const contIdx = computeContinuousIdxFromClientX(e.clientX);
         navDragState.currentIdx = contIdx;
         navGlider.style.setProperty("--glider-idx", contIdx.toFixed(3));
-        const nearest = Math.max(0, Math.min(3, Math.round(contIdx)));
+        const nearest = Math.max(0, Math.min(navTabs.length - 1, Math.round(contIdx)));
         highlightNavButtonAtIdx(nearest);
       }
     });
@@ -4997,7 +5044,7 @@ function bindEvents() {
         } catch (_) {}
         navDragState.suppressClickUntil = Date.now() + 250;
         navGlider.classList.remove("is-dragging");
-        const targetIdx = Math.max(0, Math.min(3, Math.round(navDragState.currentIdx)));
+        const targetIdx = Math.max(0, Math.min(navTabs.length - 1, Math.round(navDragState.currentIdx)));
         const targetTab = navTabs[targetIdx] || "game";
         switchMainTab(targetTab);
       } else if (e && e.type === "pointerup") {
@@ -5006,7 +5053,7 @@ function bindEvents() {
         let targetTab = btn ? btn.getAttribute("data-tab") : null;
         if (!targetTab) {
           const rect = navShell.getBoundingClientRect();
-          const slotIdx = Math.max(0, Math.min(3, Math.floor(((e.clientX - rect.left) / Math.max(1, rect.width)) * 4)));
+          const slotIdx = Math.max(0, Math.min(navTabs.length - 1, Math.floor(((e.clientX - rect.left) / Math.max(1, rect.width)) * navTabs.length)));
           targetTab = navTabs[slotIdx] || "game";
         }
         navDragState.suppressClickUntil = Date.now() + 250;
@@ -5026,13 +5073,27 @@ function bindEvents() {
     if (Date.now() < navDragState.suppressClickUntil) return;
     switchMainTab("pokedex");
   });
+  document.getElementById("nav-tab-profile")?.addEventListener("click", () => {
+    if (Date.now() < navDragState.suppressClickUntil) return;
+    switchMainTab("profile");
+  });
   document.getElementById("nav-tab-rate")?.addEventListener("click", () => {
     if (Date.now() < navDragState.suppressClickUntil) return;
     switchMainTab("rate");
   });
-  document.getElementById("nav-tab-profile")?.addEventListener("click", () => {
+  document.getElementById("nav-tab-imdb")?.addEventListener("click", () => {
     if (Date.now() < navDragState.suppressClickUntil) return;
-    switchMainTab("profile");
+    switchMainTab("imdb");
+  });
+
+  // Botão pós-voto "Abrir IMDb do Ovavat" -> abre a aba Bússola com o filme recém-votado já selecionado
+  document.getElementById("btn-rate-open-imdb")?.addEventListener("click", () => {
+    const votedMovie =
+      state.rateMovieTitle ||
+      document.getElementById("rate-voted-movie-name")?.textContent?.trim() ||
+      "";
+    switchMainTab("imdb", { skipAutoLoad: true });
+    window.OvavatImdb?.openWithMovie(votedMovie);
   });
 
   // Eventos da aba Avaliar Filme (IMDb do Ovavat — Google Forms)
@@ -5692,8 +5753,9 @@ async function initApp() {
   window.OvavatWrapped?.init();
   window.OvavatWrapped?.checkLaunchPopup();
 
-  // Inicializa Notificações Push (Android & iOS PWA)
+  // Inicializa Notificações Push (Android & iOS PWA) e aba IMDb do Ovavat
   window.OvavatPush?.init();
+  window.OvavatImdb?.init();
 }
 
 document.addEventListener("DOMContentLoaded", initApp);
