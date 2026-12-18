@@ -1522,6 +1522,7 @@
     const viewport = document.getElementById("ovw-viewport");
     const pauseBtn = document.getElementById("ovw-btn-pause");
     const muteBtn = document.getElementById("ovw-btn-mute");
+    const closeBtn = document.getElementById("ovw-btn-close");
 
     muteBtn?.addEventListener("click", e => {
       e.stopPropagation();
@@ -1537,6 +1538,11 @@
       wState.isManuallyPaused = !wState.isManuallyPaused;
       wState.lastTickTs = performance.now();
       syncPauseUI();
+    });
+
+    closeBtn?.addEventListener("click", e => {
+      e.stopPropagation();
+      closeWrappedOverlay();
     });
 
     let pressTimer = null;

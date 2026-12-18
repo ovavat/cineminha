@@ -4682,7 +4682,7 @@ async function loadLeaderboardFromCloud() {
   }
 
   try {
-    const url = `${SUPABASE_URL}/rest/v1/profiles?select=username,display_name,stats,daily_progress,pokedex,updated_at&limit=50`;
+    const url = `${SUPABASE_URL}/rest/v1/profiles?ranking_approved=eq.true&select=username,display_name,stats,daily_progress,pokedex,updated_at&limit=50`;
     const res = await fetch(url, {
       method: "GET",
       headers: getSupabaseHeaders()

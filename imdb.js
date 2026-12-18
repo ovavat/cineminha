@@ -1897,7 +1897,7 @@
         }
         cam3d.lastX = e.clientX;
         cam3d.lastY = e.clientY;
-        cam3d.velYaw = dx * 0.0085;
+        cam3d.velYaw = -dx * 0.0085;
         cam3d.velPitch = dy * 0.0085;
         cam3d.yaw += cam3d.velYaw;
         cam3d.pitch = Math.max(-1.25, Math.min(1.25, cam3d.pitch + cam3d.velPitch));
