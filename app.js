@@ -3126,7 +3126,7 @@ function switchMainTab(tabName, options = {}) {
     maybePromptRateVoterModal();
     syncFormMovieFromGoogleForms();
     refreshSheetForRateView();
-    if (isCurrentRateMovieVoted()) {
+    if (isCurrentRateMovieVoted() && !isCurrentRateMovieExpired()) {
       window.OvavatImdb?.renderRateLiveReviews(state.rateMovieTitle || "A Concepção", true);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -3669,7 +3669,9 @@ function renderRateMovieView() {
   }
 
   const alreadyVoted = isCurrentRateMovieVoted();
-  const windowExpired = !alreadyVoted && isCurrentRateMovieExpired();
+  const rateExpired = isCurrentRateMovieExpired();
+  const windowExpired = !alreadyVoted && rateExpired;
+  const showLiveReviews = alreadyVoted && !rateExpired;
   const eyebrowEl = document.getElementById("rate-eyebrow");
   const submitBtn = document.getElementById("btn-rate-submit");
   const submitText = document.getElementById("btn-rate-submit-text");
@@ -3693,8 +3695,8 @@ function renderRateMovieView() {
   }
   const liveReviewsCardEl = document.getElementById("rate-live-reviews-card");
   if (liveReviewsCardEl) {
-    liveReviewsCardEl.classList.toggle("hidden", !alreadyVoted);
-    if (alreadyVoted) {
+    liveReviewsCardEl.classList.toggle("hidden", !showLiveReviews);
+    if (showLiveReviews) {
       window.OvavatImdb?.renderRateLiveReviews(movieName, false);
       window.OvavatImdb?.startLivePolling();
     } else if (state.activeTab === "rate") {

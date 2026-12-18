@@ -1949,6 +1949,14 @@
     const countEl = document.getElementById("rate-live-count");
     if (!cardEl || !listEl) return;
 
+    if (typeof isCurrentRateMovieExpired === "function" && isCurrentRateMovieExpired()) {
+      cardEl.classList.add("hidden");
+      if (typeof state !== "undefined" && state.activeTab === "rate") {
+        stopLivePolling();
+      }
+      return;
+    }
+
     const prevMovie = st.liveRateMovie;
     st.liveRateMovie = movieTitle || "";
     if (normKey(prevMovie) !== normKey(st.liveRateMovie)) {
@@ -2062,7 +2070,12 @@
     try {
       if (typeof state === "undefined") return false;
       if (state.activeTab === "imdb") return true;
-      if (state.activeTab === "rate" && typeof isCurrentRateMovieVoted === "function" && isCurrentRateMovieVoted()) {
+      if (
+        state.activeTab === "rate" &&
+        typeof isCurrentRateMovieVoted === "function" &&
+        isCurrentRateMovieVoted() &&
+        !(typeof isCurrentRateMovieExpired === "function" && isCurrentRateMovieExpired())
+      ) {
         return true;
       }
     } catch (_) {}
@@ -2070,6 +2083,16 @@
   }
 
   async function liveTick(forceRender = false) {
+    if (
+      typeof state !== "undefined" &&
+      state.activeTab === "rate" &&
+      typeof isCurrentRateMovieExpired === "function" &&
+      isCurrentRateMovieExpired()
+    ) {
+      document.getElementById("rate-live-reviews-card")?.classList.add("hidden");
+      stopLivePolling();
+      return;
+    }
     if (!shouldLivePollNow()) return;
     try {
       const res = await loadSheet(true);

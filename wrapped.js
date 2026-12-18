@@ -5,6 +5,7 @@
 
 (function () {
   const WRAPPED_START_TS = Date.parse("2026-12-17T23:30:00-03:00");
+  const WRAPPED_AUTO_POPUP_ENABLED = false;
   const TARGET_YEAR = 2026;
   const STORY_DURATION_MS = 20000;
   const TOTAL_SLIDES = 9; // 8 slides + Slide 9 (Replay / Sair / Dica da logo)
@@ -1725,6 +1726,7 @@
 
   async function checkAndShowPopup() {
     syncBrandLogoTrigger();
+    if (!WRAPPED_AUTO_POPUP_ENABLED) return;
 
     if (!isWrappedSeasonActive()) return;
     const ctx = resolveLoggedInWrappedContext();
@@ -1789,12 +1791,14 @@
       openWrappedOverlay({ preview: true });
     });
 
-    // Verifica virada do horário de liberação (caso o site fique aberto antes de 23:30)
-    setInterval(() => {
-      if (isWrappedSeasonActive()) {
-        checkAndShowPopup();
-      }
-    }, 15000);
+    if (WRAPPED_AUTO_POPUP_ENABLED) {
+      // Verifica virada do horário de liberação (caso o site fique aberto antes de 23:30)
+      setInterval(() => {
+        if (isWrappedSeasonActive()) {
+          checkAndShowPopup();
+        }
+      }, 15000);
+    }
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
