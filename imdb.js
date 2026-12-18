@@ -39,6 +39,7 @@
     liveRateMovie: "",
     selectedYear: "2026",
     selectedQuad: "all",
+    quadPaletteOpen: false,
     chartMode: "2d", // "2d" | "3d" (somente sessão atual, 2025+)
     axisX: "nota",
     axisY: "riso",
@@ -47,6 +48,7 @@
     mobileMetric: "nota",
     search: "",
     selectedMovieKey: null,
+    last2dStageHeight: 0,
     posterCache: {}
   };
 
@@ -344,12 +346,48 @@
     return getQuadrant(xVal, yVal, yMid);
   }
 
+  function setQuadPaletteOpen(open) {
+    const next = Boolean(open);
+    st.quadPaletteOpen = next;
+    const row = document.getElementById("imdb-quad-filter-row");
+    const bar = document.getElementById("imdb-quad-filter-bar");
+    const drawer = document.getElementById("imdb-quad-swatches-drawer");
+    const btn = document.getElementById("btn-imdb-quad-expand");
+    row?.classList.toggle("is-palette-open", next);
+    bar?.classList.toggle("is-expanded", next);
+    drawer?.setAttribute("aria-hidden", String(!next));
+    if (btn) {
+      btn.setAttribute("aria-expanded", String(next));
+      btn.setAttribute("aria-label", next ? "Fechar filtros de cor" : "Abrir filtros de cor");
+      btn.setAttribute("title", next ? "Fechar cores" : "Filtrar por cor");
+    }
+  }
+
+  function syncQuadBarColorState() {
+    const bar = document.getElementById("imdb-quad-filter-bar");
+    if (!bar) return;
+    const active = st.selectedQuad && st.selectedQuad !== "all" ? st.selectedQuad : null;
+    bar.classList.toggle("has-active-color", Boolean(active));
+    if (active && QUAD_COLORS[active]) {
+      bar.style.setProperty("--active-q-color", QUAD_COLORS[active]);
+      bar.style.setProperty("--active-q-tint", `${QUAD_COLORS[active]}33`);
+    } else {
+      bar.style.removeProperty("--active-q-color");
+      bar.style.removeProperty("--active-q-tint");
+    }
+  }
+
   function updateAxesModalUI() {
     const is3d = st.chartMode === "3d";
-    document.getElementById("btn-imdb-mode-2d")?.classList.toggle("active", !is3d);
-    document.getElementById("btn-imdb-mode-3d")?.classList.toggle("active", is3d);
-    document.getElementById("imdb-3d-modal-info")?.classList.toggle("hidden", !is3d);
-    document.getElementById("imdb-2d-axes-controls")?.classList.toggle("hidden", is3d);
+    const dimBtn = document.getElementById("btn-imdb-toggle-3d");
+    if (dimBtn) {
+      dimBtn.textContent = is3d ? "2D" : "3D";
+      dimBtn.classList.toggle("is-3d", is3d);
+      dimBtn.setAttribute("aria-pressed", String(is3d));
+      const label = is3d ? "Voltar para gráfico 2D" : "Alternar para gráfico 3D";
+      dimBtn.setAttribute("title", label);
+      dimBtn.setAttribute("aria-label", label);
+    }
 
     document.querySelectorAll("#modal-imdb-axes .rate-name-chip").forEach(btn => {
       const axis = btn.dataset.axis;
@@ -357,11 +395,12 @@
       const isActive = (axis === "x" && metric === st.axisX) || (axis === "y" && metric === st.axisY);
       btn.classList.toggle("active", isActive);
     });
-    const isCustom = is3d || st.axisX !== "nota" || st.axisY !== "riso";
+    const isCustomAxes = st.axisX !== "nota" || st.axisY !== "riso";
     const editBtn = document.getElementById("btn-imdb-axes-picker");
-    editBtn?.classList.toggle("is-custom", isCustom);
+    editBtn?.classList.toggle("is-custom", isCustomAxes);
+    editBtn?.classList.toggle("hidden", is3d);
     const resetBtn = document.getElementById("btn-imdb-axes-reset");
-    if (resetBtn) resetBtn.disabled = !isCustom;
+    if (resetBtn) resetBtn.disabled = !isCustomAxes;
   }
 
   function getNotaRgbTuple(v) {
@@ -723,10 +762,12 @@
     st.selectedYear = year;
     st.selectedQuad = "all";
     st.selectedMovieKey = keepSelectionKey;
+    setQuadPaletteOpen(false);
 
     document.querySelectorAll("#imdb-view .quad-chip").forEach(b => {
       b.classList.toggle("active", b.dataset.quad === "all");
     });
+    syncQuadBarColorState();
 
     const mode = getYearMode(year);
     if (mode === "all_nota") {
@@ -1199,7 +1240,7 @@
     const axisBottom = document.getElementById("imdb-axis-bottom-label");
     const axisLeft = document.getElementById("imdb-axis-left-label");
     const axisRight = document.getElementById("imdb-axis-right-label");
-    const axesEditBtn = document.getElementById("btn-imdb-axes-picker");
+    const actionsGroup = document.getElementById("imdb-quad-actions-group");
     const titleEl = document.getElementById("imdb-compass-title");
 
     if (titleEl) {
@@ -1227,16 +1268,30 @@
     inspector?.classList.remove("hidden");
     legacyNote?.classList.add("hidden");
 
-    if (axesEditBtn) {
-      axesEditBtn.classList.toggle("hidden", idadeFlag);
+    if (actionsGroup) {
+      actionsGroup.classList.toggle("hidden", idadeFlag);
+    }
+    if (is3d && st.quadPaletteOpen) {
+      setQuadPaletteOpen(false);
     }
     if (quadFilterBar) quadFilterBar.classList.toggle("hidden", is3d);
     if (badge3d) badge3d.classList.toggle("hidden", !is3d);
+    syncQuadBarColorState();
     updateAxesModalUI();
 
     if (is3d) {
+      if (stageShell && !stageShell.classList.contains("hidden")) {
+        const measuredH = stageShell.getBoundingClientRect().height;
+        if (measuredH > 100) st.last2dStageHeight = measuredH;
+      }
       stageShell?.classList.add("hidden");
-      wrap3d?.classList.remove("hidden");
+      if (wrap3d) {
+        if (st.last2dStageHeight > 100) {
+          wrap3d.style.height = `${st.last2dStageHeight}px`;
+          wrap3d.style.aspectRatio = "auto";
+        }
+        wrap3d.classList.remove("hidden");
+      }
       const yearMovies3d = st.allMovies.filter(
         m => matchesSelectedYear(m) && m.nota != null && m.riso != null && m.lacre != null
       );
@@ -1670,28 +1725,39 @@
     axesModal?.addEventListener("click", e => {
       if (e.target === axesModal) axesModal.classList.add("hidden");
     });
-    document.getElementById("btn-imdb-mode-2d")?.addEventListener("click", () => {
-      st.chartMode = "2d";
-      updateAxesModalUI();
-      renderAll();
+
+    // Botão 3D/2D direto na barra de controles
+    document.getElementById("btn-imdb-toggle-3d")?.addEventListener("click", () => {
+      if (st.chartMode === "3d") {
+        st.chartMode = "2d";
+        updateAxesModalUI();
+        renderAll();
+      } else {
+        st.chartMode = "3d";
+        st.selectedQuad = "all";
+        setQuadPaletteOpen(false);
+        document.querySelectorAll("#imdb-view .quad-chip").forEach(b => {
+          b.classList.toggle("active", b.dataset.quad === "all");
+        });
+        cam3d.yaw = -0.62;
+        cam3d.pitch = 0.38;
+        cam3d.zoom = 1;
+        cam3d.targetZoom = 1;
+        cam3d.panX = 0;
+        cam3d.panY = 0;
+        cam3d.targetPanX = 0;
+        cam3d.targetPanY = 0;
+        cam3d.velYaw = 0.028; // leve giro inicial para mostrar o efeito 3D imediatamente
+        cam3d.velPitch = 0;
+        updateAxesModalUI();
+        renderAll();
+        start3dAnimationIfNeeded();
+      }
     });
-    document.getElementById("btn-imdb-mode-3d")?.addEventListener("click", () => {
-      st.chartMode = "3d";
-      st.selectedQuad = "all";
-      cam3d.yaw = -0.62;
-      cam3d.pitch = 0.38;
-      cam3d.zoom = 1;
-      cam3d.targetZoom = 1;
-      cam3d.panX = 0;
-      cam3d.panY = 0;
-      cam3d.targetPanX = 0;
-      cam3d.targetPanY = 0;
-      cam3d.velYaw = 0.028; // leve giro inicial para mostrar o efeito 3D imediatamente
-      cam3d.velPitch = 0;
-      updateAxesModalUI();
-      renderAll();
-      start3dAnimationIfNeeded();
-      axesModal?.classList.add("hidden");
+
+    // Botão setinha para abrir/fechar as cores dos quadrantes
+    document.getElementById("btn-imdb-quad-expand")?.addEventListener("click", () => {
+      setQuadPaletteOpen(!st.quadPaletteOpen);
     });
     document.querySelectorAll("#modal-imdb-axes .rate-name-chip").forEach(btn => {
       btn.addEventListener("click", () => {
@@ -1880,17 +1946,30 @@
     });
 
     window.addEventListener("resize", () => {
-      if (st.chartMode === "3d") drawCompass3dFrame();
+      if (st.chartMode === "3d") {
+        const wrap = document.getElementById("imdb-compass-3d-wrap");
+        if (wrap) {
+          wrap.style.height = "";
+          wrap.style.aspectRatio = "";
+        }
+        st.last2dStageHeight = 0;
+        drawCompass3dFrame();
+      }
     });
 
     document.querySelectorAll("#imdb-view .quad-chip").forEach(btn => {
       btn.addEventListener("click", () => {
         const clicked = btn.dataset.quad;
+        if (clicked === "all" && st.selectedQuad === "all") {
+          setQuadPaletteOpen(!st.quadPaletteOpen);
+          return;
+        }
         const nextQuad = (clicked !== "all" && st.selectedQuad === clicked) ? "all" : clicked;
         st.selectedQuad = nextQuad;
         document.querySelectorAll("#imdb-view .quad-chip").forEach(b => {
           b.classList.toggle("active", b.dataset.quad === nextQuad);
         });
+        syncQuadBarColorState();
         renderAll();
       });
     });
@@ -2157,6 +2236,7 @@
     st.chartMode = "2d";
     st.axisX = "nota";
     st.axisY = "riso";
+    setQuadPaletteOpen(false);
     updateAxesModalUI();
   }
 

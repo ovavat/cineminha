@@ -35,8 +35,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=147" />
-  <link rel="stylesheet" href="wrapped.css?v=147" />
+  <link rel="stylesheet" href="styles.css?v=153" />
+  <link rel="stylesheet" href="wrapped.css?v=153" />
 </head>
 <body>
   <!-- Fogos de Artifício de Ano Novo (30/12 a 01/01 — Fundo + Frente a cada 5s) -->
@@ -592,10 +592,10 @@
           <span class="inspector-placeholder">👆 Toque ou deslize o dedo nos pontos do gráfico para explorar</span>
         </div>
 
-        <!-- Filtros de Quadrante + Botão de Editar Eixos (2D/3D) abaixo do box do filme selecionado -->
+        <!-- Filtros de Quadrante (expansível) + Botão 3D/2D + Editar Eixos -->
         <div class="quad-filter-row" id="imdb-quad-filter-row">
-          <div class="quad-filter-bar" role="group" aria-label="Filtrar quadrante">
-            <button type="button" class="quad-chip quad-chip-all active" data-quad="all" title="Todos os quadrantes">
+          <div class="quad-filter-bar" id="imdb-quad-filter-bar" role="group" aria-label="Filtrar quadrante">
+            <button type="button" class="quad-chip quad-chip-all active" id="btn-imdb-quad-all" data-quad="all" title="Todos os quadrantes">
               <span class="quad-mosaic" aria-hidden="true">
                 <span style="background:#ef4444;"></span>
                 <span style="background:#3b82f6;"></span>
@@ -605,48 +605,62 @@
               <span>Todos</span>
             </button>
 
-            <span class="quad-divider" aria-hidden="true"></span>
+            <div class="quad-swatches-drawer" id="imdb-quad-swatches-drawer" aria-hidden="true">
+              <div class="quad-swatches-inner">
+                <span class="quad-divider" aria-hidden="true"></span>
 
-            <button type="button" class="quad-chip quad-swatch" data-quad="tl" title="Quadrante vermelho" aria-label="Filtrar quadrante vermelho" style="--q-color:#ef4444; --q-tint:rgba(239,68,68,0.16); --q-glow:rgba(239,68,68,0.34);">
-              <span class="quad-swatch-core">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-            </button>
+                <button type="button" class="quad-chip quad-swatch" data-quad="tl" title="Quadrante vermelho" aria-label="Filtrar quadrante vermelho" style="--q-color:#ef4444; --q-tint:rgba(239,68,68,0.16); --q-glow:rgba(239,68,68,0.34);">
+                  <span class="quad-swatch-core">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </span>
+                </button>
 
-            <button type="button" class="quad-chip quad-swatch" data-quad="tr" title="Quadrante azul" aria-label="Filtrar quadrante azul" style="--q-color:#3b82f6; --q-tint:rgba(59,130,246,0.17); --q-glow:rgba(59,130,246,0.34);">
-              <span class="quad-swatch-core">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-            </button>
+                <button type="button" class="quad-chip quad-swatch" data-quad="tr" title="Quadrante azul" aria-label="Filtrar quadrante azul" style="--q-color:#3b82f6; --q-tint:rgba(59,130,246,0.17); --q-glow:rgba(59,130,246,0.34);">
+                  <span class="quad-swatch-core">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </span>
+                </button>
 
-            <button type="button" class="quad-chip quad-swatch" data-quad="bl" title="Quadrante verde" aria-label="Filtrar quadrante verde" style="--q-color:#22c55e; --q-tint:rgba(34,197,94,0.16); --q-glow:rgba(34,197,94,0.34);">
-              <span class="quad-swatch-core">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
-            </button>
+                <button type="button" class="quad-chip quad-swatch" data-quad="bl" title="Quadrante verde" aria-label="Filtrar quadrante verde" style="--q-color:#22c55e; --q-tint:rgba(34,197,94,0.16); --q-glow:rgba(34,197,94,0.34);">
+                  <span class="quad-swatch-core">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </span>
+                </button>
 
-            <button type="button" class="quad-chip quad-swatch" data-quad="br" title="Quadrante roxo" aria-label="Filtrar quadrante roxo" style="--q-color:#a855f7; --q-tint:rgba(168,85,247,0.17); --q-glow:rgba(168,85,247,0.34);">
-              <span class="quad-swatch-core">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              </span>
+                <button type="button" class="quad-chip quad-swatch" data-quad="br" title="Quadrante roxo" aria-label="Filtrar quadrante roxo" style="--q-color:#a855f7; --q-tint:rgba(168,85,247,0.17); --q-glow:rgba(168,85,247,0.34);">
+                  <span class="quad-swatch-core">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" class="quad-expand-btn" id="btn-imdb-quad-expand" aria-expanded="false" aria-controls="imdb-quad-swatches-drawer" title="Filtrar por cor" aria-label="Abrir filtros de cor">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
             </button>
           </div>
 
           <div class="quad-3d-badge hidden" id="imdb-3d-active-badge">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
               <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
               <line x1="12" y1="22.08" x2="12" y2="12"></line>
             </svg>
-            <span>Modo 3D • Nota × Riso × Lacre</span>
+            <span>Nota × Riso × Lacre</span>
           </div>
 
-          <button type="button" class="quad-edit-axes-btn" id="btn-imdb-axes-picker" title="Editar eixos X e Y do gráfico" aria-label="Editar eixos X e Y do gráfico">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 20h9"></path>
-              <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
-            </svg>
-          </button>
+          <div class="quad-actions-group" id="imdb-quad-actions-group">
+            <button type="button" class="quad-dim-toggle-btn" id="btn-imdb-toggle-3d" aria-pressed="false" title="Alternar para gráfico 3D" aria-label="Alternar para gráfico 3D">3D</button>
+
+            <button type="button" class="quad-edit-axes-btn" id="btn-imdb-axes-picker" title="Editar eixos X e Y do gráfico" aria-label="Editar eixos X e Y do gráfico">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+              </svg>
+            </button>
+          </div>
         </div>
       </section>
 
@@ -851,26 +865,7 @@
         </button>
       </div>
       <div class="sheet-body">
-        <p class="rate-voter-modal-sub">Escolha o modo e os eixos do gráfico nesta sessão.</p>
-
-        <!-- Alternador Modo 2D / Modo 3D (Cubo com os 3 dados) -->
-        <div class="imdb-mode-segmented" id="imdb-mode-segmented" role="tablist" aria-label="Modo do gráfico">
-          <button type="button" class="imdb-mode-seg-btn active" id="btn-imdb-mode-2d" data-chart-mode="2d">2D (2 eixos)</button>
-          <button type="button" class="imdb-mode-seg-btn" id="btn-imdb-mode-3d" data-chart-mode="3d">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-              <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-              <line x1="12" y1="22.08" x2="12" y2="12"></line>
-            </svg>
-            <span>3D (3 eixos)</span>
-          </button>
-        </div>
-
-        <div class="imdb-3d-modal-info hidden" id="imdb-3d-modal-info">
-          <div class="imdb-3d-axis-row"><strong>Eixo X</strong><span>⭐ Nota (Ruim ↔ Bom)</span></div>
-          <div class="imdb-3d-axis-row"><strong>Eixo Y</strong><span>😂 Risômetro (Nem Ri ↔ Eu Ri)</span></div>
-          <div class="imdb-3d-axis-row"><strong>Eixo Z</strong><span>🏳️‍🌈 Lacrômetro (Raiz ↔ Lacrou)</span></div>
-        </div>
+        <p class="rate-voter-modal-sub">Escolha os eixos X e Y do gráfico nesta sessão.</p>
 
         <div class="imdb-2d-axes-controls" id="imdb-2d-axes-controls">
           <div class="imdb-axes-group">
@@ -893,7 +888,7 @@
         </div>
 
         <button type="button" class="ios-btn-secondary imdb-axes-reset-btn" id="btn-imdb-axes-reset">
-          Voltar ao padrão (2D • Nota × Riso)
+          Voltar ao padrão (Nota × Riso)
         </button>
       </div>
     </div>
@@ -1275,11 +1270,11 @@
   <!-- Toast de Notificação -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="posters-data.js?v=147"></script>
-  <script src="reviews-fallback.js?v=147"></script>
-  <script src="wrapped.js?v=147"></script>
-  <script src="push.js?v=147"></script>
-  <script src="imdb.js?v=147"></script>
-  <script src="app.js?v=147"></script>
+  <script src="posters-data.js?v=153"></script>
+  <script src="reviews-fallback.js?v=153"></script>
+  <script src="wrapped.js?v=153"></script>
+  <script src="push.js?v=153"></script>
+  <script src="imdb.js?v=153"></script>
+  <script src="app.js?v=153"></script>
 </body>
 </html>
