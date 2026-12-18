@@ -5,7 +5,8 @@ window.OVAVAT_POSTERS = {
   "Transe": "https://m.media-amazon.com/images/M/MV5BODJlNjdiOTQtY2NkNC00NGE2LWE3MGMtOTE5OWM5MWIzYjNlXkEyXkFqcGc@._V1_SX500.jpg",
   "Abrigo Nuclear": "https://m.media-amazon.com/images/M/MV5BMGMxMjdhMTItZGU2MS00YzY2LTgxZmUtMmRmZTY1YTBhYmUwXkEyXkFqcGc@._V1_SX500.jpg",
   "A Herança": "https://m.media-amazon.com/images/M/MV5BNmEwYTFjMjktMTdjNS00NzQ5LTlhMGUtNzIxNTA4M2RhNjcwXkEyXkFqcGc@._V1_SX500.jpg",
-  "Casa Grande": "https://m.media-amazon.com/images/M/MV5BMTk0MTI4OTQ5NV5BMl5BanBnXkFtZTgwMzU5NzQyNzE@._V1_SX500.jpg"
+  "Casa Grande": "https://m.media-amazon.com/images/M/MV5BMTk0MTI4OTQ5NV5BMl5BanBnXkFtZTgwMzU5NzQyNzE@._V1_SX500.jpg",
+  "Muito Prazer": "https://m.media-amazon.com/images/M/MV5BNWRlZDNmNWQtMjlkZi00MmEzLWJiZDktYTkzMDQ3NmI3YWExXkEyXkFqcGc@._V1_SX500.jpg"
 };
 
 window.OVAVAT_MOVIE_SEARCH_HINTS = {
@@ -29,5 +30,6 @@ window.OVAVAT_MOVIE_SEARCH_HINTS = {
   "Um Ano Inesquecível: Verão": "Um Ano Inesquecível - Verão",
   "Um Ano Inesquecível: Outono": "Um Ano Inesquecível - Outono",
   "Um Ano Inesquecível: Inverno": "Um Ano Inesquecível - Inverno",
-  "Um Ano Inesquecível: Primavera": "Um Ano Inesquecível - Primavera"
+  "Um Ano Inesquecível: Primavera": "Um Ano Inesquecível - Primavera",
+  "Muito Prazer": "Muito Prazer (filme de 2026)"
 };
