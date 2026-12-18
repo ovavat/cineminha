@@ -1,10 +1,10 @@
 // ============================================================================
 // CINEMINHA DO OVAVAT • WRAPPED 2026
-// Liberação automática a partir de 18/12/2026 às 00:00 (usuários logados)
+// Liberação automática a partir de 17/12/2026 às 23:30 BRT (usuários logados)
 // ============================================================================
 
 (function () {
-  const WRAPPED_START_DATE = "2026-12-18";
+  const WRAPPED_START_TS = Date.parse("2026-12-17T23:30:00-03:00");
   const TARGET_YEAR = 2026;
   const STORY_DURATION_MS = 20000;
   const TOTAL_SLIDES = 9; // 8 slides + Slide 9 (Replay / Sair / Dica da logo)
@@ -210,7 +210,7 @@
   }
 
   function isWrappedSeasonActive() {
-    return getTodayIsoLocal() >= WRAPPED_START_DATE;
+    return Date.now() >= WRAPPED_START_TS;
   }
 
   function getActiveProfileSession() {
@@ -1789,12 +1789,12 @@
       openWrappedOverlay({ preview: true });
     });
 
-    // Verifica virada da meia-noite (caso o site fique aberto no dia 17 -> 18)
+    // Verifica virada do horário de liberação (caso o site fique aberto antes de 23:30)
     setInterval(() => {
       if (isWrappedSeasonActive()) {
         checkAndShowPopup();
       }
-    }, 60000);
+    }, 15000);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") {
