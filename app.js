@@ -4792,8 +4792,9 @@ async function loadLeaderboardFromCloud() {
       return computeRowSeasons(r);
     });
 
-    // Calcula campeões de todos os meses já encerrados e conta os troféus de cada jogador
+    // Calcula campeões e rankings completos de todos os meses já encerrados
     const championsBySeason = new Map();
+    const rankingsBySeason = new Map();
     const trophyCounts = new Map();
 
     for (const sKey of pastSeasonsDesc) {
@@ -4809,7 +4810,7 @@ async function loadLeaderboardFromCloud() {
             streak: p.streak
           };
         })
-        .filter(c => c.points > 0)
+        .filter(c => c.points > 0 || c.games > 0)
         .sort((a, b) => {
           if (b.points !== a.points) return b.points - a.points;
           if (a.hintsUsed !== b.hintsUsed) return a.hintsUsed - b.hintsUsed;
@@ -4817,9 +4818,10 @@ async function loadLeaderboardFromCloud() {
           return b.streak - a.streak;
         });
 
-      if (contenders.length > 0) {
-        const winner = contenders[0];
+      const winner = contenders.find(c => c.points > 0);
+      if (winner) {
         championsBySeason.set(sKey, winner);
+        rankingsBySeason.set(sKey, contenders);
         trophyCounts.set(winner.username, (trophyCounts.get(winner.username) || 0) + 1);
       }
     }
@@ -4882,8 +4884,8 @@ async function loadLeaderboardFromCloud() {
         eotmGridEl.innerHTML = "";
         for (const sKey of allSeasonsDesc) {
           const monthTitle = formatSeasonFullLabel(sKey);
-          const card = document.createElement("div");
           if (sKey === currentSeasonKey) {
+            const card = document.createElement("div");
             card.className = "eotm-plaque is-ongoing";
             card.innerHTML = `
               <span class="eotm-month-tag">${escapeHtml(monthTitle)}</span>
@@ -4891,18 +4893,26 @@ async function loadLeaderboardFromCloud() {
               <span class="eotm-winner-name">Em andamento</span>
               <span class="eotm-winner-score">Encerra em ${getSeasonEndBrDate(sKey)}</span>
             `;
+            eotmGridEl.appendChild(card);
           } else {
             const champ = championsBySeason.get(sKey);
             if (!champ) continue;
-            card.className = "eotm-plaque";
+            const seasonRanking = rankingsBySeason.get(sKey) || [champ];
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "eotm-plaque is-clickable";
+            card.setAttribute("aria-label", `Ver ranking completo de ${monthTitle}`);
             card.innerHTML = `
               <span class="eotm-month-tag">${escapeHtml(monthTitle)}</span>
               <div class="eotm-emblem">🏆</div>
               <span class="eotm-winner-name">${escapeHtml(champ.displayName)}</span>
               <span class="eotm-winner-score">🎯 ${champ.points} pts</span>
             `;
+            card.addEventListener("click", () => {
+              openSeasonRankingModal(sKey, seasonRanking);
+            });
+            eotmGridEl.appendChild(card);
           }
-          eotmGridEl.appendChild(card);
         }
       }
     }
@@ -4928,6 +4938,63 @@ async function loadLeaderboardFromCloud() {
       summaryRankEl.textContent = foundMyRankLabel;
     }
   } catch (_) {}
+}
+
+function openSeasonRankingModal(seasonKey, contenders) {
+  const modal = document.getElementById("modal-season-ranking");
+  const titleEl = document.getElementById("season-ranking-modal-title");
+  const legendEl = document.getElementById("season-ranking-modal-legend");
+  const listEl = document.getElementById("season-ranking-modal-list");
+  if (!modal || !listEl) return;
+
+  if (titleEl) {
+    titleEl.textContent = formatSeasonFullLabel(seasonKey);
+  }
+  if (legendEl) {
+    if (seasonKey >= "2027-01") {
+      legendEl.innerHTML = `
+        <span>🟩 2 pts (1ª dica)</span>
+        <span class="legend-dot">•</span>
+        <span>🟨 1 pt (2ª dica)</span>
+      `;
+    } else {
+      legendEl.innerHTML = `
+        <span>🟩 1 pt (1ª dica)</span>
+        <span class="legend-dot">•</span>
+        <span>🟨 0.5 pt (2ª dica)</span>
+      `;
+    }
+  }
+
+  listEl.innerHTML = "";
+  let currentRank = 1;
+  (contenders || []).forEach((c, idx) => {
+    if (idx > 0 && c.points < contenders[idx - 1].points) {
+      currentRank = idx + 1;
+    }
+    const isMe = state.profileSession && state.profileSession.username === c.username;
+    const isFirst = currentRank === 1 && c.points > 0;
+    const rankBadge = currentRank === 1 ? "🥇" : currentRank === 2 ? "🥈" : currentRank === 3 ? "🥉" : `${currentRank}º`;
+    const gamesMeta = c.games > 0
+      ? `<div class="leaderboard-meta-row"><span class="leaderboard-streak-badge" title="Dias jogados no mês">📅 ${c.games} ${c.games === 1 ? "dia" : "dias"}</span></div>`
+      : "";
+
+    const row = document.createElement("div");
+    row.className = `leaderboard-item${isMe ? " is-me" : ""}${isFirst ? " is-first" : ""}`;
+    row.innerHTML = `
+      <span class="leaderboard-rank">${rankBadge}</span>
+      <div class="leaderboard-user">
+        <span class="leaderboard-name">${escapeHtml(c.displayName)}</span>
+        ${gamesMeta}
+      </div>
+      <div class="leaderboard-badges">
+        <span class="leaderboard-score-pill">🎯 ${c.points}</span>
+      </div>
+    `;
+    listEl.appendChild(row);
+  });
+
+  modal.classList.remove("hidden");
 }
 
 // ============================================================================

@@ -3641,10 +3641,81 @@ html, body {
   box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.5);
 }
 
+.eotm-plaque.is-clickable {
+  appearance: none;
+  font-family: var(--font-apple);
+  width: 100%;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.eotm-plaque.is-clickable:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 179, 1, 0.62);
+  box-shadow: 0 8px 20px -8px rgba(245, 158, 11, 0.38);
+}
+
+.eotm-plaque.is-clickable:active {
+  transform: scale(0.97);
+}
+
 .eotm-plaque.is-ongoing {
   background: var(--bg-secondary);
   border: 1px dashed var(--accent-border);
   box-shadow: none;
+}
+
+/* Modal: Ranking completo de mês encerrado */
+.season-ranking-sheet {
+  max-width: 410px;
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.season-ranking-sheet .sheet-header {
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.season-ranking-header-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.season-ranking-eyebrow {
+  margin: 0;
+}
+
+.season-ranking-legend {
+  margin-top: -2px;
+  flex-shrink: 0;
+}
+
+.season-ranking-list {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--separator) transparent;
+}
+
+.season-ranking-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.season-ranking-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.season-ranking-list::-webkit-scrollbar-thumb {
+  background: var(--separator);
+  border-radius: 999px;
 }
 
 .eotm-month-tag {
@@ -5967,7 +6038,7 @@ body.newyear-mode .app-shell {
 
 .pokedex-dvd-sheet.has-imdb-reviews .sheet-header {
   position: absolute;
-  top: 14px;
+  top: 12px;
   right: 14px;
   left: auto;
   width: auto;
@@ -5986,8 +6057,23 @@ body.newyear-mode .app-shell {
 .pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  margin-top: 0;
-  padding: 28px 2px 4px;
+  margin-top: 38px;
+  padding: 2px 6px 4px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--separator) transparent;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body::-webkit-scrollbar-thumb {
+  background: var(--separator);
+  border-radius: 999px;
 }
 
 .pokedex-dvd-sheet.has-imdb-reviews .pokedex-inspect-stage {

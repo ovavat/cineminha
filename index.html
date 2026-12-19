@@ -35,8 +35,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="styles.css?v=156" />
-  <link rel="stylesheet" href="wrapped.css?v=156" />
+  <link rel="stylesheet" href="styles.css?v=158" />
+  <link rel="stylesheet" href="wrapped.css?v=158" />
 </head>
 <body>
   <!-- Fogos de Artifício de Ano Novo (30/12 a 01/01 — Fundo + Frente a cada 5s) -->
@@ -810,6 +810,21 @@
     </div>
   </nav>
 
+  <!-- Modal: Ranking Completo de um Mês Encerrado -->
+  <div class="modal-backdrop hidden" id="modal-season-ranking">
+    <div class="ios-sheet season-ranking-sheet" role="dialog" aria-modal="true" aria-labelledby="season-ranking-modal-title">
+      <div class="sheet-header">
+        <div class="season-ranking-header-text">
+          <span class="eyebrow-badge season-ranking-eyebrow">Ranking Encerrado</span>
+          <h2 class="sheet-title" id="season-ranking-modal-title">Dezembro 2026</h2>
+        </div>
+        <button class="nav-circle-btn modal-close" data-close="modal-season-ranking" aria-label="Fechar"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      </div>
+      <div class="leaderboard-scoring-legend season-ranking-legend" id="season-ranking-modal-legend"></div>
+      <div class="leaderboard-list season-ranking-list" id="season-ranking-modal-list"></div>
+    </div>
+  </div>
+
   <!-- Modal: Escolher Seu Nome na Avaliação (IMDb do Ovavat) -->
   <div class="modal-backdrop hidden" id="modal-rate-voter">
     <div class="ios-sheet rate-voter-sheet" role="dialog" aria-modal="true" aria-labelledby="rate-voter-modal-title">
@@ -1276,11 +1291,11 @@
   <!-- Toast de Notificação -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="posters-data.js?v=156"></script>
-  <script src="reviews-fallback.js?v=156"></script>
-  <script src="wrapped.js?v=156"></script>
-  <script src="push.js?v=156"></script>
-  <script src="imdb.js?v=156"></script>
-  <script src="app.js?v=156"></script>
+  <script src="posters-data.js?v=158"></script>
+  <script src="reviews-fallback.js?v=158"></script>
+  <script src="wrapped.js?v=158"></script>
+  <script src="push.js?v=158"></script>
+  <script src="imdb.js?v=158"></script>
+  <script src="app.js?v=158"></script>
 </body>
 </html>
