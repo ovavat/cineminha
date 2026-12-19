@@ -6057,8 +6057,8 @@ body.newyear-mode .app-shell {
 .pokedex-dvd-sheet.has-imdb-reviews .pokedex-modal-body {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  margin-top: 38px;
-  padding: 2px 6px 4px 2px;
+  margin-top: 36px;
+  padding: 20px 6px 4px 2px;
   scrollbar-width: thin;
   scrollbar-color: var(--separator) transparent;
 }
@@ -6078,6 +6078,7 @@ body.newyear-mode .app-shell {
 
 .pokedex-dvd-sheet.has-imdb-reviews .pokedex-inspect-stage {
   flex-shrink: 0;
+  margin: 0 0 8px;
 }
 
 .imdb-dvd-reviews-list {
