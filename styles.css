@@ -5348,7 +5348,7 @@ body.newyear-mode .app-shell {
   border-radius: 15px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-card);
-  min-height: 66px;
+  min-height: 72px;
   transition: border-color 0.2s ease, background 0.2s ease, transform 0.12s ease;
 }
 
@@ -5799,6 +5799,12 @@ body.newyear-mode .app-shell {
   .movies-table-card[data-mobile-metric="idade"] .movies-list-head-metrics > :not([data-metric="idade"]),
   .movies-table-card[data-mobile-metric="idade"] .movie-row-metrics > :not([data-metric="idade"]) {
     display: none;
+  }
+
+  .compass-inspector {
+    min-height: 88px;
+    padding: 10px 11px;
+    gap: 10px;
   }
 
   .compass-inspector.has-selection {
