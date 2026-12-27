@@ -7,6 +7,7 @@ const {
   VAPID_PUBLIC_KEY,
   VAPID_PRIVATE_KEY,
   VAPID_SUBJECT = "mailto:ovavat@cineminha.app",
+  PUSH_EVENT = "",
   PUSH_MODE = "streak",
   PUSH_TITLE = "🍿 Cineminha do Ovavat",
   PUSH_BODY = "",
@@ -21,18 +22,28 @@ if (!SUPABASE_URL || !SUPABASE_KEY || !VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY) {
 
 webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY);
 
-function getBrazilTodayIso() {
+function getBrazilNowParts() {
   const now = new Date();
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",
     month: "2-digit",
-    day: "2-digit"
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false
   }).formatToParts(now);
   const y = parts.find(p => p.type === "year")?.value;
   const m = parts.find(p => p.type === "month")?.value;
   const d = parts.find(p => p.type === "day")?.value;
-  return `${y}-${m}-${d}`;
+  const hh = Number(parts.find(p => p.type === "hour")?.value ?? 0) % 24;
+  const mm = Number(parts.find(p => p.type === "minute")?.value ?? 0);
+  return {
+    iso: `${y}-${m}-${d}`,
+    hour: hh,
+    minute: mm,
+    timeLabel: `${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}`
+  };
 }
 
 async function supabaseFetch(path, options = {}) {
@@ -77,8 +88,23 @@ function hasPlayedToday(profile, todayIso) {
 }
 
 async function main() {
-  const todayIso = getBrazilTodayIso();
-  console.log(`[Ovavat Push] Modo=${PUSH_MODE} | Data BRT=${todayIso}`);
+  const brNow = getBrazilNowParts();
+  const todayIso = brNow.iso;
+  console.log(`[Ovavat Push] Evento=${PUSH_EVENT || "local"} | Modo=${PUSH_MODE} | BRT=${todayIso} ${brNow.timeLabel}`);
+
+  // Proteção contra atrasos extremos do cron do GitHub Actions:
+  // nunca envia lembrete automático de streak fora da janela noturna (22:00–23:59 BRT)
+  if (PUSH_EVENT === "schedule" && PUSH_MODE === "streak" && brNow.hour < 22) {
+    console.log(`[Ovavat Push] Cancelado: o cron atrasou e disparou fora da janela noturna (${brNow.timeLabel} BRT).`);
+    return;
+  }
+
+  const minsLeft = Math.max(1, (24 - brNow.hour) * 60 - brNow.minute);
+  const countdownText = minsLeft <= 50
+    ? `faltam ${minsLeft} min pra meia-noite`
+    : minsLeft <= 70
+      ? "falta 1 hora pra meia-noite"
+      : "o desafio de hoje fecha à meia-noite";
 
   const subsRes = await supabaseFetch("push_subscriptions?select=endpoint,p256dh,auth,username&limit=500");
   const subscriptions = await subsRes.json();
@@ -113,9 +139,10 @@ async function main() {
       const streak = Number(profile?.stats?.currentStreak) || 0;
       const name = profile?.display_name || "";
       if (streak > 0) {
+        const capCountdown = countdownText.charAt(0).toUpperCase() + countdownText.slice(1);
         payload = {
           title: `🔥 Não perca sua streak de ${streak} ${streak === 1 ? "dia" : "dias"}!`,
-          body: `${name ? `${name}, f` : "F"}alta 1 hora pra meia-noite! Jogue o desafio de hoje no Ovavat.`,
+          body: `${name ? `${name}, ${countdownText}` : capCountdown}! Jogue o desafio de hoje no Ovavat.`,
           url: "./index.html",
           tag: `ovavat-streak-${todayIso}`
         };
