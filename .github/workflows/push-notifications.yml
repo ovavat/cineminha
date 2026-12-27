@@ -1,9 +1,12 @@
 name: Ovavat Push Notifications
 
 on:
+  # Lembrete automático de Streak (~23:00 BRT).
+  # Agendado em minuto fora da hora cheia (01:43 UTC = 22:43 BRT) para fugir da fila pesada das :00 no GitHub Actions.
   schedule:
-    - cron: "0 2 * * *"
+    - cron: "43 1 * * *"
 
+  # Disparo manual direto pelo GitHub Actions (PC ou celular)
   workflow_dispatch:
     inputs:
       mode:
@@ -44,7 +47,7 @@ jobs:
       - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Instalar web-push
         run: npm install --no-save web-push
@@ -56,6 +59,7 @@ jobs:
           VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: "mailto:ovavat@cineminha.app"
+          PUSH_EVENT: ${{ github.event_name }}
           PUSH_MODE: ${{ github.event_name == 'schedule' && 'streak' || inputs.mode }}
           PUSH_TITLE: ${{ inputs.title }}
           PUSH_BODY: ${{ inputs.body }}
