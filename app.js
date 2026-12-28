@@ -4858,7 +4858,7 @@ async function loadLeaderboardFromCloud() {
             streak: p.streak
           };
         })
-        .filter(c => c.points > 0 || c.games > 0)
+        .filter(c => c.points > 0)
         .sort((a, b) => {
           if (b.points !== a.points) return b.points - a.points;
           if (a.hintsUsed !== b.hintsUsed) return a.hintsUsed - b.hintsUsed;
@@ -4866,8 +4866,8 @@ async function loadLeaderboardFromCloud() {
           return b.streak - a.streak;
         });
 
-      const winner = contenders.find(c => c.points > 0);
-      if (winner) {
+      if (contenders.length > 0) {
+        const winner = contenders[0];
         championsBySeason.set(sKey, winner);
         rankingsBySeason.set(sKey, contenders);
         trophyCounts.set(winner.username, (trophyCounts.get(winner.username) || 0) + 1);
@@ -4878,48 +4878,57 @@ async function loadLeaderboardFromCloud() {
       p.titles = trophyCounts.get(p.username) || 0;
     });
 
-    // Ordena o ranking do mês atual
-    parsed.sort((a, b) => {
-      if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
-      if (a.currentHints !== b.currentHints) return a.currentHints - b.currentHints;
-      return b.streak - a.streak;
-    });
+    // Filtra apenas quem pontuou (> 0) no mês atual e ordena o ranking
+    const currentRanked = parsed
+      .filter(p => p.totalCorrect > 0)
+      .sort((a, b) => {
+        if (b.totalCorrect !== a.totalCorrect) return b.totalCorrect - a.totalCorrect;
+        if (a.currentHints !== b.currentHints) return a.currentHints - b.currentHints;
+        return b.streak - a.streak;
+      });
 
     if (listEl) listEl.innerHTML = "";
     let currentRank = 1;
     let foundMyRankLabel = "—";
 
-    parsed.forEach((p, idx) => {
-      if (idx > 0 && p.totalCorrect < parsed[idx - 1].totalCorrect) {
-        currentRank = idx + 1;
-      }
-      const isMe = state.profileSession && state.profileSession.username === p.username;
-      const isFirst = currentRank === 1 && p.totalCorrect > 0;
-      const rankBadge = currentRank === 1 ? "🥇" : currentRank === 2 ? "🥈" : currentRank === 3 ? "🥉" : `${currentRank}º`;
-      if (isMe) {
-        foundMyRankLabel = `${currentRank}º`;
-      }
-
+    if (currentRanked.length === 0) {
       if (listEl) {
-        const row = document.createElement("div");
-        row.className = `leaderboard-item${isMe ? " is-me" : ""}${isFirst ? " is-first" : ""}`;
-        row.innerHTML = `
-          <span class="leaderboard-rank">${rankBadge}</span>
-          <div class="leaderboard-user">
-            <span class="leaderboard-name">${escapeHtml(p.displayName)}</span>
-            <div class="leaderboard-meta-row">
-              <span class="leaderboard-streak-badge" title="Streak ativa">🔥 ${p.streak}</span>
-              <span class="leaderboard-streak-badge" title="DVDs colecionados">💿 ${p.dvds}</span>
-              ${p.titles > 0 ? `<span class="leaderboard-trophy-badge" title="Títulos de Funcionário do Mês">🏆 ${p.titles}</span>` : ""}
-            </div>
-          </div>
-          <div class="leaderboard-badges">
-            <span class="leaderboard-score-pill">🎯 ${p.totalCorrect}</span>
-          </div>
-        `;
-        listEl.appendChild(row);
+        const monthLabel = formatSeasonFullLabel(currentSeasonKey);
+        listEl.innerHTML = `<p class="leaderboard-empty">Ninguém pontuou em ${escapeHtml(monthLabel)} ainda. Jogue hoje para inaugurar o ranking do mês!</p>`;
       }
-    });
+    } else {
+      currentRanked.forEach((p, idx) => {
+        if (idx > 0 && p.totalCorrect < currentRanked[idx - 1].totalCorrect) {
+          currentRank = idx + 1;
+        }
+        const isMe = state.profileSession && state.profileSession.username === p.username;
+        const isFirst = currentRank === 1 && p.totalCorrect > 0;
+        const rankBadge = currentRank === 1 ? "🥇" : currentRank === 2 ? "🥈" : currentRank === 3 ? "🥉" : `${currentRank}º`;
+        if (isMe) {
+          foundMyRankLabel = `${currentRank}º`;
+        }
+
+        if (listEl) {
+          const row = document.createElement("div");
+          row.className = `leaderboard-item${isMe ? " is-me" : ""}${isFirst ? " is-first" : ""}`;
+          row.innerHTML = `
+            <span class="leaderboard-rank">${rankBadge}</span>
+            <div class="leaderboard-user">
+              <span class="leaderboard-name">${escapeHtml(p.displayName)}</span>
+              <div class="leaderboard-meta-row">
+                <span class="leaderboard-streak-badge" title="Streak ativa">🔥 ${p.streak}</span>
+                <span class="leaderboard-streak-badge" title="DVDs colecionados">💿 ${p.dvds}</span>
+                ${p.titles > 0 ? `<span class="leaderboard-trophy-badge" title="Títulos de Funcionário do Mês">🏆 ${p.titles}</span>` : ""}
+              </div>
+            </div>
+            <div class="leaderboard-badges">
+              <span class="leaderboard-score-pill">🎯 ${p.totalCorrect}</span>
+            </div>
+          `;
+          listEl.appendChild(row);
+        }
+      });
+    }
 
     // Renderiza os cards de cada mês abaixo da tabela do Ranking (só aparece a partir de Janeiro 2027)
     const eotmCardEl = document.getElementById("eotm-card");
@@ -4975,7 +4984,7 @@ async function loadLeaderboardFromCloud() {
         pokedex: state.pokedex
       });
       if (localEntry.totalCorrect > 0) {
-        const betterCount = parsed.filter(p => p.totalCorrect > localEntry.totalCorrect).length;
+        const betterCount = currentRanked.filter(p => p.totalCorrect > localEntry.totalCorrect).length;
         foundMyRankLabel = `${betterCount + 1}º`;
       }
     }
