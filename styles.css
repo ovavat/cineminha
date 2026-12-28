@@ -2042,7 +2042,7 @@ html, body {
   );
 }
 
-/* Gota líquida de seleção ativa (Liquid Pill Arrastável — aparece ao tocar/arrastar e dissolve ao soltar) */
+/* Gota líquida de seleção ativa (Liquid Pill Arrastável — 100% GPU CoreAnimation no iOS) */
 .liquid-glass-glider {
   position: absolute;
   top: 4px;
@@ -2061,31 +2061,27 @@ html, body {
     inset 0 1.4px 0.8px rgba(255, 255, 255, 1),
     inset 0 -1px 2px rgba(173, 57, 194, 0.18);
   opacity: 0;
-  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(calc(var(--glider-sx, 1) * 0.9)) scaleY(calc(var(--glider-sy, 1) * 0.9));
+  transform: translate3d(0%, 0, 0) scale3d(0.9, 0.9, 1);
   transition:
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.24s ease,
-    background 0.24s ease;
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 0;
   pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform, opacity;
 }
 
 .liquid-glass-glider.is-visible {
   opacity: 1;
-  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(var(--glider-sx, 1)) scaleY(var(--glider-sy, 1));
   transition:
     transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.16s ease-out,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    opacity 0.14s ease-out;
 }
 
 .liquid-glass-glider.is-dragging {
   opacity: 1;
-  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(var(--glider-sx, 1)) scaleY(var(--glider-sy, 1));
-  transition: opacity 0.14s ease, box-shadow 0.15s ease, background 0.15s ease;
+  transition: opacity 0.12s ease;
   box-shadow:
     0 6px 18px rgba(173, 57, 194, 0.22),
     0 2px 8px rgba(0, 0, 0, 0.1),

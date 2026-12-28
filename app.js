@@ -3035,11 +3035,17 @@ function showToast(msg) {
 // 11B. POKÉDEX DE FILMES (ESTILO POKÉMON GO COM DVDS 3D) & LIQUID GLASS NAV
 // ============================================================================
 
+function setGliderTransform(glider, idx, sx = 1, sy = 1) {
+  if (!glider) return;
+  glider.style.transform = `translate3d(${(Number(idx) * 100).toFixed(2)}%, 0, 0) scale3d(${sx}, ${sy}, 1)`;
+}
+
 function switchMainTab(tabName, options = {}) {
   // Ao trocar de aba, desativa a visualização temporária de todos os DVDs (easter egg 10x em "Todos")
   state.pokedexPreviewAll = false;
   state.pokedexTodosClicks = 0;
   state.activeTab = tabName;
+  const switchSeq = (window.__tabSwitchSeq = (window.__tabSwitchSeq || 0) + 1);
   const glider = document.getElementById("liquid-glass-glider");
   const btnGame = document.getElementById("nav-tab-game");
   const btnPokedex = document.getElementById("nav-tab-pokedex");
@@ -3054,23 +3060,26 @@ function switchMainTab(tabName, options = {}) {
   const profileView = document.getElementById("profile-view");
   const imdbView = document.getElementById("imdb-view");
 
+  const targetIdx = tabName === "pokedex" ? 1
+    : tabName === "profile" ? 2
+    : tabName === "rate" ? 3
+    : tabName === "imdb" ? 4
+    : 0;
+
   if (glider) {
-    // Efeito elástico rápido de gota líquida iOS 27 ao clicar ou soltar, dissolvendo fluidamente após encaixar
-    glider.classList.remove("is-dragging");
-    glider.classList.add("is-visible");
-    glider.style.setProperty("--glider-sx", "1.14");
-    glider.style.setProperty("--glider-sy", "0.91");
+    // Animação direta na GPU (translate3d/scale3d sem calc/var) para rodar liso a 120fps no iOS
     clearTimeout(window.__gliderTimer);
     clearTimeout(window.__gliderHideTimer);
-    window.__gliderTimer = setTimeout(() => {
-      glider.style.setProperty("--glider-sx", "1");
-      glider.style.setProperty("--glider-sy", "1");
-    }, 170);
+    glider.classList.remove("is-dragging");
+    glider.classList.add("is-visible");
+    setGliderTransform(glider, targetIdx, 1, 1);
+
     window.__gliderHideTimer = setTimeout(() => {
       if (!glider.classList.contains("is-dragging")) {
         glider.classList.remove("is-visible");
+        setGliderTransform(glider, targetIdx, 0.92, 0.92);
       }
-    }, 420);
+    }, 390);
   }
 
   btnGame?.classList.remove("active");
@@ -3086,8 +3095,11 @@ function switchMainTab(tabName, options = {}) {
     window.OvavatImdb?.stopLivePolling();
   }
 
+  const scrollTopInstant = () => {
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+  };
+
   if (tabName === "pokedex") {
-    if (glider) glider.style.setProperty("--glider-idx", "1");
     btnPokedex?.classList.add("active");
 
     progressSection?.classList.add("hidden");
@@ -3098,10 +3110,12 @@ function switchMainTab(tabName, options = {}) {
     imdbView?.classList.add("hidden");
     pokedexView?.classList.remove("hidden");
 
-    renderPokedexView();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTopInstant();
+    requestAnimationFrame(() => {
+      if (window.__tabSwitchSeq !== switchSeq) return;
+      renderPokedexView();
+    });
   } else if (tabName === "profile") {
-    if (glider) glider.style.setProperty("--glider-idx", "2");
     btnProfile?.classList.add("active");
 
     progressSection?.classList.add("hidden");
@@ -3112,12 +3126,14 @@ function switchMainTab(tabName, options = {}) {
     imdbView?.classList.add("hidden");
     profileView?.classList.remove("hidden");
 
-    renderProfileView();
-    loadLeaderboardFromCloud();
-    window.OvavatWrapped?.checkLaunchPopup();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTopInstant();
+    requestAnimationFrame(() => {
+      if (window.__tabSwitchSeq !== switchSeq) return;
+      renderProfileView();
+      loadLeaderboardFromCloud();
+      window.OvavatWrapped?.checkLaunchPopup();
+    });
   } else if (tabName === "rate") {
-    if (glider) glider.style.setProperty("--glider-idx", "3");
     btnRate?.classList.add("active");
 
     progressSection?.classList.add("hidden");
@@ -3129,16 +3145,18 @@ function switchMainTab(tabName, options = {}) {
     rateView?.classList.remove("hidden");
 
     setDvd3dMode(true);
-    renderRateMovieView();
-    maybePromptRateVoterModal();
-    syncFormMovieFromGoogleForms();
-    refreshSheetForRateView();
-    if (isCurrentRateMovieVoted() && !isCurrentRateMovieExpired()) {
-      window.OvavatImdb?.renderRateLiveReviews(state.rateMovieTitle || "A Concepção", true);
-    }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTopInstant();
+    requestAnimationFrame(() => {
+      if (window.__tabSwitchSeq !== switchSeq) return;
+      renderRateMovieView();
+      maybePromptRateVoterModal();
+      syncFormMovieFromGoogleForms();
+      refreshSheetForRateView();
+      if (isCurrentRateMovieVoted() && !isCurrentRateMovieExpired()) {
+        window.OvavatImdb?.renderRateLiveReviews(state.rateMovieTitle || "A Concepção", true);
+      }
+    });
   } else if (tabName === "imdb") {
-    if (glider) glider.style.setProperty("--glider-idx", "4");
     btnImdb?.classList.add("active");
 
     progressSection?.classList.add("hidden");
@@ -3149,12 +3167,14 @@ function switchMainTab(tabName, options = {}) {
     profileView?.classList.add("hidden");
     imdbView?.classList.remove("hidden");
 
+    scrollTopInstant();
     if (!options.skipAutoLoad) {
-      window.OvavatImdb?.onEnterView();
+      requestAnimationFrame(() => {
+        if (window.__tabSwitchSeq !== switchSeq) return;
+        window.OvavatImdb?.onEnterView();
+      });
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
   } else {
-    if (glider) glider.style.setProperty("--glider-idx", "0");
     btnGame?.classList.add("active");
 
     pokedexView?.classList.add("hidden");
@@ -3173,7 +3193,7 @@ function switchMainTab(tabName, options = {}) {
       const hasAnswerInCurrent = Boolean(state.answers[state.currentPhase]);
       setDvd3dMode(hasAnswerInCurrent);
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollTopInstant();
   }
 }
 
@@ -5150,7 +5170,7 @@ function bindEvents() {
       navDragState.startIdx = getTabIdxFromName(state.activeTab);
       navDragState.currentIdx = navDragState.startIdx;
       clearTimeout(window.__gliderHideTimer);
-      navGlider.style.setProperty("--glider-idx", String(navDragState.startIdx));
+      setGliderTransform(navGlider, navDragState.startIdx, 1, 1);
       navGlider.classList.add("is-visible");
     });
 
@@ -5164,14 +5184,12 @@ function bindEvents() {
         } catch (_) {}
         clearTimeout(window.__gliderHideTimer);
         navGlider.classList.add("is-visible", "is-dragging");
-        navGlider.style.setProperty("--glider-sx", "1.1");
-        navGlider.style.setProperty("--glider-sy", "1.03");
       }
 
       if (navDragState.dragging) {
         const contIdx = computeContinuousIdxFromClientX(e.clientX);
         navDragState.currentIdx = contIdx;
-        navGlider.style.setProperty("--glider-idx", contIdx.toFixed(3));
+        setGliderTransform(navGlider, contIdx, 1.08, 1.03);
         const nearest = Math.max(0, Math.min(navTabs.length - 1, Math.round(contIdx)));
         highlightNavButtonAtIdx(nearest);
       }
@@ -5193,7 +5211,7 @@ function bindEvents() {
         const targetTab = navTabs[targetIdx] || "game";
         switchMainTab(targetTab);
       } else if (e && e.type === "pointerup") {
-        // Clique/toque rápido sem arrastar: muda a página instantaneamente e desliza a gota rapidamente até o ícone clicado!
+        // Clique/toque rápido sem arrastar: muda a página instantaneamente e desliza a gota na GPU até o ícone clicado!
         const btn = e.target && e.target.closest ? e.target.closest(".liquid-nav-item") : null;
         let targetTab = btn ? btn.getAttribute("data-tab") : null;
         if (!targetTab) {
@@ -5205,6 +5223,7 @@ function bindEvents() {
         switchMainTab(targetTab);
       } else {
         navGlider.classList.remove("is-dragging", "is-visible");
+        setGliderTransform(navGlider, navDragState.startIdx, 0.92, 0.92);
       }
     };
 
