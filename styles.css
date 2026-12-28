@@ -1953,11 +1953,11 @@ html, body {
    ============================================================================ */
 .liquid-glass-nav {
   position: fixed;
-  bottom: 24px;
+  bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 36px);
-  max-width: 320px;
+  width: calc(100% - 40px);
+  max-width: 390px;
   z-index: 90;
   pointer-events: none;
 }
@@ -1966,7 +1966,7 @@ html, body {
   pointer-events: auto;
   position: relative;
   width: 100%;
-  height: 56px;
+  height: 62px;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   align-items: stretch;
@@ -2042,7 +2042,7 @@ html, body {
   );
 }
 
-/* Gota líquida de seleção ativa (Liquid Pill Arrastável) */
+/* Gota líquida de seleção ativa (Liquid Pill Arrastável — aparece ao tocar/arrastar e dissolve ao soltar) */
 .liquid-glass-glider {
   position: absolute;
   top: 4px;
@@ -2060,18 +2060,32 @@ html, body {
     0 2px 6px rgba(0, 0, 0, 0.07),
     inset 0 1.4px 0.8px rgba(255, 255, 255, 1),
     inset 0 -1px 2px rgba(173, 57, 194, 0.18);
-  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(var(--glider-sx, 1)) scaleY(var(--glider-sy, 1));
+  opacity: 0;
+  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(calc(var(--glider-sx, 1) * 0.9)) scaleY(calc(var(--glider-sy, 1) * 0.9));
   transition:
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.2s ease,
-    background 0.2s ease;
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    background 0.24s ease;
   z-index: 0;
   pointer-events: none;
-  will-change: transform;
+  will-change: transform, opacity;
+}
+
+.liquid-glass-glider.is-visible {
+  opacity: 1;
+  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(var(--glider-sx, 1)) scaleY(var(--glider-sy, 1));
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.16s ease-out,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
 }
 
 .liquid-glass-glider.is-dragging {
-  transition: box-shadow 0.15s ease, background 0.15s ease;
+  opacity: 1;
+  transform: translate3d(calc(var(--glider-idx, 0) * 100%), 0, 0) scaleX(var(--glider-sx, 1)) scaleY(var(--glider-sy, 1));
+  transition: opacity 0.14s ease, box-shadow 0.15s ease, background 0.15s ease;
   box-shadow:
     0 6px 18px rgba(173, 57, 194, 0.22),
     0 2px 8px rgba(0, 0, 0, 0.1),
@@ -2145,8 +2159,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   pointer-events: none;
 }
 

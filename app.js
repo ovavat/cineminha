@@ -3055,15 +3055,22 @@ function switchMainTab(tabName, options = {}) {
   const imdbView = document.getElementById("imdb-view");
 
   if (glider) {
-    // Efeito elástico rápido de gota líquida iOS 27 ao clicar ou soltar
+    // Efeito elástico rápido de gota líquida iOS 27 ao clicar ou soltar, dissolvendo fluidamente após encaixar
     glider.classList.remove("is-dragging");
+    glider.classList.add("is-visible");
     glider.style.setProperty("--glider-sx", "1.14");
     glider.style.setProperty("--glider-sy", "0.91");
     clearTimeout(window.__gliderTimer);
+    clearTimeout(window.__gliderHideTimer);
     window.__gliderTimer = setTimeout(() => {
       glider.style.setProperty("--glider-sx", "1");
       glider.style.setProperty("--glider-sy", "1");
-    }, 180);
+    }, 170);
+    window.__gliderHideTimer = setTimeout(() => {
+      if (!glider.classList.contains("is-dragging")) {
+        glider.classList.remove("is-visible");
+      }
+    }, 420);
   }
 
   btnGame?.classList.remove("active");
@@ -5142,6 +5149,9 @@ function bindEvents() {
       navDragState.startX = e.clientX;
       navDragState.startIdx = getTabIdxFromName(state.activeTab);
       navDragState.currentIdx = navDragState.startIdx;
+      clearTimeout(window.__gliderHideTimer);
+      navGlider.style.setProperty("--glider-idx", String(navDragState.startIdx));
+      navGlider.classList.add("is-visible");
     });
 
     navShell.addEventListener("pointermove", e => {
@@ -5152,7 +5162,8 @@ function bindEvents() {
         try {
           navShell.setPointerCapture(e.pointerId);
         } catch (_) {}
-        navGlider.classList.add("is-dragging");
+        clearTimeout(window.__gliderHideTimer);
+        navGlider.classList.add("is-visible", "is-dragging");
         navGlider.style.setProperty("--glider-sx", "1.1");
         navGlider.style.setProperty("--glider-sy", "1.03");
       }
@@ -5192,6 +5203,8 @@ function bindEvents() {
         }
         navDragState.suppressClickUntil = Date.now() + 250;
         switchMainTab(targetTab);
+      } else {
+        navGlider.classList.remove("is-dragging", "is-visible");
       }
     };
 
