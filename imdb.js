@@ -2243,12 +2243,16 @@
   async function onEnterView(forceRefresh = true) {
     initImdbModule();
     // Ao sair e voltar para a aba IMDb, restaura sempre os eixos padrão (Nota × Risômetro)
+    const needsAxisReset = st.chartMode !== "2d" || st.axisX !== "nota" || st.axisY !== "riso";
     resetAxesToDefault();
     const hadData = st.loaded;
-    await loadSheet(forceRefresh);
+    if (hadData && needsAxisReset) {
+      renderAll();
+    }
+    const res = await loadSheet(forceRefresh);
     if (!hadData) {
       selectYear(findBestYearDefault());
-    } else {
+    } else if (res && res.changed) {
       renderYearPickerModal();
       renderSortAndTableHeader();
       renderAll();

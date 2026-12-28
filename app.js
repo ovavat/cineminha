@@ -64,6 +64,7 @@ const state = {
   dailyStartedAt: 0,   // Timestamp (ms) de quando a 1ª resposta do dia foi dada (garante que o 1º jogo do dia prevaleça)
   activeTab: "game",
   pokedexFilter: "all",
+  lastPokedexRenderSig: "",
   pokedexPreviewAll: false,
   pokedexTodosClicks: 0,
   pokedex: {},         // Mapa { [movieName]: { unlockedAt, usedHint } }
@@ -3950,6 +3951,13 @@ function renderPokedexView() {
     progressFill.style.width = `${pct}%`;
   }
 
+  // Assinatura determinística: se nada mudou na coleção/filtro, mantém o DOM e todas as capas já decodificadas!
+  const renderSig = `${state.pokedexFilter}|${state.pokedexPreviewAll ? 1 : 0}|${totalMovies}|${movieTitles.map(t => (state.pokedex[t] ? "1" : "0")).join("")}`;
+  if (grid.children.length > 0 && state.lastPokedexRenderSig === renderSig) {
+    return;
+  }
+  state.lastPokedexRenderSig = renderSig;
+
   grid.innerHTML = "";
 
   // Mantém todos os filmes em ordem numérica (#001, #002, ...)
@@ -3958,6 +3966,9 @@ function renderPokedexView() {
     idx,
     isUnlocked: Boolean(state.pokedex[movieName]) || Boolean(state.pokedexPreviewAll)
   }));
+
+  const frag = document.createDocumentFragment();
+  const pendingPosters = [];
 
   entries.forEach(({ movieName, idx, isUnlocked }) => {
     if (state.pokedexFilter === "unlocked" && !isUnlocked) return;
@@ -3971,6 +3982,8 @@ function renderPokedexView() {
 
     if (isUnlocked) {
       const imgId = `pokedex-img-${idx}`;
+      const cachedUrl = state.posterMemoryCache[movieName];
+      const initialSrc = cachedUrl || "assets/icon.jpg";
       slot.innerHTML = `
         <div class="pokedex-slot-top">
           <span class="pokedex-num-badge">${numStr}</span>
@@ -3982,7 +3995,7 @@ function renderPokedexView() {
             <div class="pokedex-mini-front">
               <div class="pokedex-mini-lip"><span>CINEMINHA</span></div>
               <div class="pokedex-mini-art">
-                <img id="${imgId}" class="pokedex-mini-img" src="assets/icon.jpg" alt="${escapeHtml(movieName)}" referrerpolicy="no-referrer" />
+                <img id="${imgId}" class="pokedex-mini-img" src="${initialSrc}" alt="${escapeHtml(movieName)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                 <div class="pokedex-mini-glare"></div>
               </div>
             </div>
@@ -3995,12 +4008,9 @@ function renderPokedexView() {
         openPokedexDvdModal(movieName, numStr);
       });
 
-      resolveMoviePoster(movieName).then(url => {
-        if (url) {
-          const imgEl = document.getElementById(imgId);
-          if (imgEl) imgEl.src = url;
-        }
-      });
+      if (!cachedUrl) {
+        pendingPosters.push({ movieName, imgId });
+      }
     } else {
       // Ainda não descoberto: esconde o pôster e o nome do filme (estilo Pokémon GO)
       slot.innerHTML = `
@@ -4014,7 +4024,18 @@ function renderPokedexView() {
       `;
     }
 
-    grid.appendChild(slot);
+    frag.appendChild(slot);
+  });
+
+  grid.appendChild(frag);
+
+  pendingPosters.forEach(({ movieName, imgId }) => {
+    resolveMoviePoster(movieName).then(url => {
+      if (url) {
+        const imgEl = document.getElementById(imgId);
+        if (imgEl) imgEl.src = url;
+      }
+    });
   });
 }
 

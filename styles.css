@@ -2288,6 +2288,8 @@ html, body {
   gap: 7px;
   box-shadow: var(--shadow-card);
   user-select: none;
+  content-visibility: auto;
+  contain-intrinsic-size: 110px 175px;
 }
 
 .pokedex-slot.unlocked {
