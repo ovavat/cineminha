@@ -1454,7 +1454,46 @@
     }
   }
 
+  function hasCompletedDailyGameToday() {
+    try {
+      if (typeof state !== "undefined" && Boolean(state.completed)) {
+        return true;
+      }
+      const todayIso =
+        (typeof state !== "undefined" && state.todayStr) ||
+        (typeof getBrazilDateParts === "function" ? getBrazilDateParts().iso : "");
+      if (!todayIso) return false;
+      const rawDaily = localStorage.getItem("ovavat_daily_v1");
+      if (rawDaily) {
+        const parsed = JSON.parse(rawDaily);
+        if (parsed && parsed.date === todayIso && parsed.completed === true) {
+          return true;
+        }
+      }
+      if (typeof getStats === "function" && getStats()?.lastCompletedDate === todayIso) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
   function buildImdbDvdReviewsHtml(movieObj) {
+    if (!hasCompletedDailyGameToday()) {
+      return `
+        <div class="imdb-reviews-locked-card">
+          <div class="imdb-reviews-locked-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+          </div>
+          <strong class="imdb-reviews-locked-title">Reviews bloqueadas</strong>
+          <p class="imdb-reviews-locked-desc">Jogue o desafio diário de hoje para liberar as reviews dos filmes.</p>
+          <button type="button" class="ios-btn-primary imdb-reviews-play-btn">Jogar desafio de hoje</button>
+        </div>
+      `;
+    }
+
     const targetMovie = normKey(movieObj.movie);
     const targetYear = String(movieObj.year || "");
     const yearNum = Number(targetYear);
@@ -1977,6 +2016,15 @@
     document.getElementById("imdb-search-input")?.addEventListener("input", e => {
       st.search = e.target.value || "";
       renderAll();
+    });
+
+    document.getElementById("pokedex-modal-reviews")?.addEventListener("click", e => {
+      if (e.target && e.target.closest && e.target.closest(".imdb-reviews-play-btn")) {
+        document.getElementById("modal-pokedex-dvd")?.classList.add("hidden");
+        if (typeof switchMainTab === "function") {
+          switchMainTab("game");
+        }
+      }
     });
   }
 
