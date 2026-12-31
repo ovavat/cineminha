@@ -6257,3 +6257,619 @@ body.newyear-mode .app-shell {
   line-height: 1;
   pointer-events: none;
 }
+
+/* ==================== HEADER DVD + BADGE ADMIN + TEMA NO PERFIL + BACKLOG ==================== */
+
+/* Botão de DVD no topo (substituindo o botão de tema) */
+.nav-circle-btn.nav-dvd-btn.active {
+  background: var(--accent-tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.nav-dvd-btn .sf-icon-filled { display: none; }
+.nav-dvd-btn.active .sf-icon-outline { display: none; }
+.nav-dvd-btn.active .sf-icon-filled { display: block; }
+
+/* Bola vermelha de pendências do Backlog no topo (somente Admin) */
+.nav-circle-btn.nav-backlog-badge-btn,
+[data-theme="light"] .nav-circle-btn.nav-backlog-badge-btn,
+[data-theme="dark"] .nav-circle-btn.nav-backlog-badge-btn {
+  width: auto;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #ff3b30;
+  color: #ffffff;
+  font-family: var(--font-apple);
+  font-size: 0.84rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  box-shadow: 0 2px 8px -1px rgba(255, 59, 48, 0.45);
+}
+
+[data-theme="dark"] .nav-circle-btn.nav-backlog-badge-btn {
+  background: #ff453a;
+}
+
+/* Seletor de tema (Aparência) dentro do pop-up de Perfil */
+.profile-theme-section {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.profile-theme-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.profile-theme-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-theme-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.profile-theme-segmented {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--bg-card);
+  border: 0.5px solid var(--border-card);
+}
+
+.profile-theme-seg-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-apple);
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 7px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.profile-theme-seg-btn.active {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 2px 8px -2px rgba(173, 57, 194, 0.45);
+}
+
+/* ==================== PÁGINA BACKLOG ==================== */
+.backlog-view {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.backlog-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.backlog-lb-pill {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #202830;
+  border: 0.5px solid rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.backlog-lb-pill:active {
+  transform: scale(0.95);
+}
+
+.backlog-lb-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.backlog-lb-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  display: block;
+}
+
+.backlog-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.backlog-search-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-tertiary);
+  display: inline-flex;
+  pointer-events: none;
+}
+
+.backlog-search-input {
+  width: 100%;
+  padding: 11px 36px 11px 38px;
+  border-radius: 13px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-apple);
+  font-size: 0.88rem;
+  font-weight: 500;
+  outline: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.backlog-search-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.backlog-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(120, 120, 128, 0.16);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.backlog-search-hint {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  margin-top: -4px;
+}
+
+.backlog-search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.backlog-result-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 13px;
+  border: 0.5px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  text-align: left;
+  font-family: var(--font-apple);
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.backlog-result-item:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+.backlog-result-item:not(:disabled):hover {
+  border-color: var(--accent-border);
+}
+
+.backlog-result-item:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.backlog-poster {
+  width: 38px;
+  height: 56px;
+  border-radius: 7px;
+  object-fit: cover;
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.backlog-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.backlog-item-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.backlog-item-meta {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.backlog-item-note {
+  font-size: 0.73rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  line-height: 1.32;
+  margin-top: 2px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.backlog-movie-desc {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--separator);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.42;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.backlog-status-badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.backlog-status-badge.is-add {
+  background: var(--accent-tint);
+  color: var(--accent);
+  border: 0.5px solid var(--accent-border);
+}
+
+.backlog-status-badge.is-watched {
+  background: rgba(52, 199, 89, 0.14);
+  color: #16a34a;
+}
+
+[data-theme="dark"] .backlog-status-badge.is-watched {
+  color: #4ade80;
+}
+
+.backlog-status-badge.is-backlog {
+  background: rgba(59, 130, 246, 0.14);
+  color: #2563eb;
+}
+
+[data-theme="dark"] .backlog-status-badge.is-backlog {
+  color: #60a5fa;
+}
+
+.backlog-status-badge.is-pending {
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+}
+
+[data-theme="dark"] .backlog-status-badge.is-pending {
+  color: #fbbf24;
+}
+
+.backlog-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.backlog-queue-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.backlog-queue-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+  color: var(--text-primary);
+}
+
+.backlog-queue-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.backlog-csv-btn {
+  appearance: none;
+  border: 0.5px solid var(--border-card);
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-apple);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.backlog-csv-btn:active {
+  transform: scale(0.95);
+}
+
+.backlog-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backlog-movie-card {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.backlog-movie-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.backlog-admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--separator);
+}
+
+.backlog-act-btn {
+  appearance: none;
+  border: 0.5px solid var(--border-card);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font-family: var(--font-apple);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.backlog-act-btn:active {
+  transform: scale(0.95);
+}
+
+.backlog-act-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.backlog-act-lb {
+  background: #202830;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  flex: 1;
+}
+
+.backlog-act-approve {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #ffffff;
+  flex: 1;
+}
+
+.backlog-act-remove {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.25);
+  color: #ef4444;
+  width: 34px;
+  padding: 7px 0;
+  flex-shrink: 0;
+}
+
+.backlog-member-link {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 0.5px solid var(--border-card);
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+/* Modais do Backlog (Confirmar & Negar) */
+.backlog-confirm-sheet {
+  max-width: 390px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.backlog-confirm-movie {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 11px;
+  border-radius: 15px;
+  background: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+}
+
+.backlog-confirm-poster {
+  width: 58px;
+  height: 86px;
+  border-radius: 9px;
+  object-fit: cover;
+  background: var(--bg-tertiary);
+  flex-shrink: 0;
+}
+
+.backlog-confirm-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.backlog-confirm-title {
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.backlog-confirm-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.backlog-confirm-imdb {
+  display: inline-flex;
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--bg-card);
+  border: 0.5px solid var(--border-card);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-tertiary);
+}
+
+.backlog-confirm-lb-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #202830;
+  color: #ffffff;
+  font-family: var(--font-apple);
+  font-size: 0.83rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.backlog-confirm-note {
+  width: 100%;
+  min-height: 62px;
+  resize: none;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-card);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-family: var(--font-apple);
+  font-size: 0.83rem;
+  outline: none;
+}
+
+.backlog-confirm-note:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.backlog-confirm-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.backlog-deny-hint {
+  margin: -6px 0 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  line-height: 1.35;
+}
+
+.ios-btn-primary.backlog-deny-btn {
+  background: #ef4444;
+  border-color: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(239, 68, 68, 0.65);
+}

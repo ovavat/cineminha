@@ -56,6 +56,9 @@ self.addEventListener("notificationclick", event => {
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(clientList => {
       for (const client of clientList) {
         if ("focus" in client) {
+          if (targetUrl.includes("#backlog") && typeof client.postMessage === "function") {
+            client.postMessage({ type: "ovavat-open-tab", tab: "backlog" });
+          }
           return client.focus();
         }
       }
