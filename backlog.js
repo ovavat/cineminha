@@ -6,6 +6,10 @@
   const ADMIN_USERNAME = "fruet";
   const LETTERBOXD_LIST_URL =
     "https://letterboxd.com/gabrielfruet/list/backlog-filmes-nacionais-cineminha/";
+  const TMDB_READ_TOKEN =
+    "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJiM2Y4ZmI1MGUyNmQzNDY0NTlmNWFmZjEzNzc5MmUyMCIsIm5iZiI6MTc5ODc2MDA3Mi4xOTIsInN1YiI6IjZiMzZlNjg4OTA0Y2JmMGNkYzc5NDZjOCIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.H3pz651VVFSktqb6PUVYB19gw3Q9KEPDTURHTybRuZM";
+  const TMDB_API_BASE = "https://api.themoviedb.org/3";
+  const TMDB_IMG_BASE = "https://image.tmdb.org/t/p/w342";
 
   // Base oficial importada do CSV da lista do Letterboxd (160 filmes)
   // Os 5 últimos já trazem título em português, pôster, autor e sinopse.
@@ -225,6 +229,8 @@
   const ptTitleCache = new Map();
   const ptWikiCache = new Map();
   const ptDescCache = new Map();
+  const tmdbDetailCache = new Map();
+  const searchOverviewCache = new Map();
 
   let cloudPendingMovies = [];
   let cloudApprovedMovies = [];
@@ -350,21 +356,84 @@
     return list;
   }
 
-  function getDuplicateReason(imdbId, ptTitle, rawName, year) {
+  function getDuplicateReason(imdbId, ptTitle, rawName, year, originalTitle = "") {
     const tPt = norm(ptTitle);
     const tRaw = norm(rawName);
+    const tOrig = norm(originalTitle);
     const watchedSet = getWatchedTitleSet();
-    if ((tPt && watchedSet.has(tPt)) || (tRaw && watchedSet.has(tRaw))) {
+    if (
+      (tPt && watchedSet.has(tPt)) ||
+      (tRaw && watchedSet.has(tRaw)) ||
+      (tOrig && watchedSet.has(tOrig))
+    ) {
       return { type: "watched", label: "Já assistido" };
     }
-    const candidate = { imdbId, title: ptTitle, rawTitle: rawName, year };
-    if (getCombinedApprovedMovies().some(m => entriesMatch(m, candidate))) {
+    const candidates = [{ imdbId, title: ptTitle, rawTitle: rawName, year }];
+    if (tOrig && tOrig !== tPt && tOrig !== tRaw) {
+      candidates.push({ imdbId, title: originalTitle, rawTitle: rawName, year });
+    }
+    if (getCombinedApprovedMovies().some(m => candidates.some(c => entriesMatch(m, c)))) {
       return { type: "backlog", label: "No backlog" };
     }
-    if (cloudPendingMovies.some(m => entriesMatch(m, candidate))) {
+    if (cloudPendingMovies.some(m => candidates.some(c => entriesMatch(m, c)))) {
       return { type: "pending", label: "Já sugerido" };
     }
     return null;
+  }
+
+  // ==================== TMDB API (PT-BR) ====================
+  async function tmdbFetch(path) {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6000);
+      const res = await fetch(`${TMDB_API_BASE}${path}`, {
+        headers: {
+          Authorization: `Bearer ${TMDB_READ_TOKEN}`,
+          Accept: "application/json"
+        },
+        signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) return null;
+      return await res.json();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function fetchTmdbMovieDetails(tmdbId) {
+    const key = String(tmdbId || "").trim();
+    if (!key) return null;
+    if (tmdbDetailCache.has(key)) return tmdbDetailCache.get(key);
+
+    const data = await tmdbFetch(`/movie/${encodeURIComponent(key)}?language=pt-BR&append_to_response=external_ids`);
+    if (!data) return null;
+
+    let overview = String(data.overview || "").trim();
+    if (!overview) {
+      const enData = await tmdbFetch(`/movie/${encodeURIComponent(key)}?language=en-US`);
+      const enOverview = String(enData?.overview || "").trim();
+      if (enOverview) {
+        overview = (await translateEnToPtBr(enOverview)) || enOverview;
+      }
+    }
+
+    const details = {
+      tmdbId: key,
+      imdbId: String(data.external_ids?.imdb_id || data.imdb_id || "").trim(),
+      overview,
+      title: String(data.title || "").trim(),
+      originalTitle: String(data.original_title || "").trim()
+    };
+    tmdbDetailCache.set(key, details);
+    return details;
+  }
+
+  async function findTmdbOverviewByImdb(imdbId) {
+    if (!/^tt\d+$/i.test(imdbId)) return "";
+    const data = await tmdbFetch(`/find/${encodeURIComponent(imdbId)}?external_source=imdb_id&language=pt-BR`);
+    const hit = data && Array.isArray(data.movie_results) ? data.movie_results[0] : null;
+    return String(hit?.overview || "").trim();
   }
 
   // ==================== BUSCA PT-BR (WIKIDATA + WIKIPÉDIA PT) ====================
@@ -417,10 +486,59 @@
     } catch (_) {}
   }
 
-  async function resolvePtBrDescription(imdbId) {
+  function clipForTranslation(text, maxLen = 460) {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (clean.length <= maxLen) return clean;
+    const slice = clean.slice(0, maxLen);
+    const lastSent = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
+    if (lastSent > 140) return slice.slice(0, lastSent + 1).trim();
+    const lastSpace = slice.lastIndexOf(" ");
+    return (lastSpace > 140 ? slice.slice(0, lastSpace) : slice).trim();
+  }
+
+  async function translateEnToPtBr(text) {
+    const clipped = clipForTranslation(text, 460);
+    if (!clipped) return "";
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const url = `https://api.mymemory.translated.net/get?langpair=en|pt-BR&q=${encodeURIComponent(clipped)}`;
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!res.ok) return "";
+      const data = await res.json();
+      if (!data || Number(data.responseStatus) !== 200) return "";
+      const translated = String(data.responseData?.translatedText || "").trim();
+      if (!translated || /MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(translated)) {
+        return "";
+      }
+      return translated;
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function resolvePtBrDescription(imdbId, tmdbId = "") {
+    if (tmdbId) {
+      const details = await fetchTmdbMovieDetails(tmdbId);
+      if (details && details.overview) {
+        if (imdbId) ptDescCache.set(imdbId, details.overview);
+        return details.overview;
+      }
+    }
+
+    if (imdbId) {
+      const cached = ptDescCache.get(imdbId) || "";
+      if (cached.length > 55) return cached;
+
+      const tmdbOverview = await findTmdbOverviewByImdb(imdbId);
+      if (tmdbOverview) {
+        ptDescCache.set(imdbId, tmdbOverview);
+        return tmdbOverview;
+      }
+    }
+
     if (!imdbId) return "";
-    const cached = ptDescCache.get(imdbId) || "";
-    if (cached.length > 55) return cached;
 
     try {
       await resolvePtBrTitles([imdbId]);
@@ -445,7 +563,7 @@
     }
 
     const wdDesc = ptDescCache.get(imdbId) || "";
-    if (wdDesc) return wdDesc;
+    let metaDesc = "";
 
     if (/^tt\d+$/i.test(imdbId)) {
       try {
@@ -455,13 +573,23 @@
         clearTimeout(timer);
         if (res.ok) {
           const data = await res.json();
-          const metaDesc = data && data.meta && data.meta.description ? String(data.meta.description).trim() : "";
-          if (metaDesc) {
-            ptDescCache.set(imdbId, metaDesc);
-            return metaDesc;
-          }
+          metaDesc = data && data.meta && data.meta.description ? String(data.meta.description).trim() : "";
         }
       } catch (_) {}
+    }
+
+    if (metaDesc) {
+      const translated = await translateEnToPtBr(metaDesc);
+      if (translated) {
+        ptDescCache.set(imdbId, translated);
+        return translated;
+      }
+    }
+
+    if (wdDesc) return wdDesc;
+    if (metaDesc) {
+      ptDescCache.set(imdbId, metaDesc);
+      return metaDesc;
     }
 
     return "";
@@ -683,43 +811,51 @@
     resultsEl.innerHTML = `<p class="leaderboard-empty" style="margin:6px 0;">Buscando filmes...</p>`;
 
     try {
-      const res = await fetch(`https://v3-cinemeta.strem.io/catalog/movie/top/search=${encodeURIComponent(query)}.json`);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      const [ptData, enData] = await Promise.all([
+        tmdbFetch(`/search/movie?language=pt-BR&include_adult=false&query=${encodeURIComponent(query)}`),
+        tmdbFetch(`/search/movie?language=en-US&include_adult=false&query=${encodeURIComponent(query)}`)
+      ]);
       if (mySeq !== searchSeq) return;
-      const metas = (data && Array.isArray(data.metas) ? data.metas : []).slice(0, 6);
+      if (!ptData) throw new Error("TMDB unavailable");
+
+      const enTitleById = new Map(
+        (Array.isArray(enData?.results) ? enData.results : []).map(m => [m.id, m.title || ""])
+      );
+      const metas = (Array.isArray(ptData.results) ? ptData.results : []).slice(0, 6);
 
       if (!metas.length) {
         resultsEl.innerHTML = `<p class="leaderboard-empty" style="margin:6px 0;">Nenhum filme encontrado para “${esc(query)}”.</p>`;
         return;
       }
 
-      await resolvePtBrTitles(metas.map(m => String(m.id || "")));
-      if (mySeq !== searchSeq) return;
-
       resultsEl.innerHTML = metas.map(m => {
-        const id = String(m.id || "");
-        const rawName = String(m.name || "");
-        const ptTitle = ptTitleCache.get(id) || rawName;
-        const year = String(m.releaseInfo || "").slice(0, 4);
-        const poster = id.startsWith("tt")
-          ? `https://images.metahub.space/poster/medium/${id}/img`
-          : (m.poster || "assets/icon.jpg");
-        const dup = getDuplicateReason(id, ptTitle, rawName, year);
+        const tmdbId = String(m.id || "");
+        const ptTitle = String(m.title || m.original_title || "");
+        const origTitle = String(m.original_title || ptTitle);
+        const enTitle = String(enTitleById.get(m.id) || origTitle || ptTitle);
+        const year = String(m.release_date || "").slice(0, 4);
+        const poster = m.poster_path ? `${TMDB_IMG_BASE}${m.poster_path}` : "assets/icon.jpg";
+        const overview = String(m.overview || "").trim();
+        if (tmdbId && overview) {
+          searchOverviewCache.set(tmdbId, overview);
+        }
+
+        const dup = getDuplicateReason("", ptTitle, enTitle, year, origTitle);
         const badge = dup
           ? `<span class="backlog-status-badge is-${dup.type}">${esc(dup.label)}</span>`
           : `<span class="backlog-status-badge is-add">+ Sugerir</span>`;
-        const hasDiffRaw = norm(ptTitle) !== norm(rawName);
-        const metaLine = `${esc(year || "Ano desconhecido")}${hasDiffRaw ? ` • ${esc(rawName)}` : ` • ${esc(id)}`}`;
+        const hasDiffOrig = norm(ptTitle) !== norm(origTitle);
+        const metaLine = `${esc(year || "Ano desconhecido")}${hasDiffOrig ? ` • ${esc(origTitle)}` : ""}`;
 
         return `
           <button
             type="button"
             class="backlog-result-item"
             ${dup ? "disabled" : ""}
-            data-imdb="${esc(id)}"
+            data-tmdb="${esc(tmdbId)}"
             data-title="${esc(ptTitle)}"
-            data-raw-title="${esc(rawName)}"
+            data-raw-title="${esc(enTitle)}"
+            data-orig-title="${esc(origTitle)}"
             data-year="${esc(year)}"
             data-poster="${esc(poster)}"
           >
@@ -753,6 +889,19 @@
     if (submitBtn) submitBtn.disabled = true;
 
     try {
+      if (selectedCandidate.tmdbId && (!selectedCandidate.imdbId || !selectedCandidate.overview)) {
+        try {
+          const details = await Promise.race([
+            fetchTmdbMovieDetails(selectedCandidate.tmdbId),
+            new Promise(resolve => setTimeout(() => resolve(null), 4000))
+          ]);
+          if (details) {
+            if (details.imdbId && !selectedCandidate.imdbId) selectedCandidate.imdbId = details.imdbId;
+            if (details.overview && !selectedCandidate.overview) selectedCandidate.overview = details.overview;
+          }
+        } catch (_) {}
+      }
+
       if (hasLoadedCloud) {
         await refreshFromCloud(true);
       }
@@ -760,7 +909,8 @@
         selectedCandidate.imdbId,
         selectedCandidate.title,
         selectedCandidate.rawTitle,
-        selectedCandidate.year
+        selectedCandidate.year,
+        selectedCandidate.originalTitle || ""
       );
       if (dup) {
         toast(`Esse filme já consta como: ${dup.label}.`);
@@ -770,17 +920,21 @@
       }
 
       const note = (document.getElementById("confirm-movie-note")?.value || "").trim();
-      let description = "";
-      try {
-        description = await Promise.race([
-          resolvePtBrDescription(selectedCandidate.imdbId),
-          new Promise(resolve => setTimeout(() => resolve(""), 2800))
-        ]);
-      } catch (_) {}
+      let description = selectedCandidate.overview || "";
+      if (!description) {
+        try {
+          description = await Promise.race([
+            resolvePtBrDescription(selectedCandidate.imdbId, selectedCandidate.tmdbId),
+            new Promise(resolve => setTimeout(() => resolve(""), 5000))
+          ]);
+        } catch (_) {}
+      }
 
       const lbUrl = selectedCandidate.imdbId
         ? `https://letterboxd.com/imdb/${encodeURIComponent(selectedCandidate.imdbId)}/`
-        : LETTERBOXD_LIST_URL;
+        : selectedCandidate.tmdbId
+          ? `https://letterboxd.com/tmdb/${encodeURIComponent(selectedCandidate.tmdbId)}/`
+          : LETTERBOXD_LIST_URL;
 
       const payload = {
         imdb_id: selectedCandidate.imdbId || "",
@@ -990,30 +1144,48 @@
         toast("Entre na sua conta para sugerir filmes no Backlog.");
         return;
       }
+      const tmdbId = btn.dataset.tmdb || "";
       selectedCandidate = {
-        imdbId: btn.dataset.imdb || "",
+        tmdbId,
+        imdbId: "",
         title: btn.dataset.title || "",
         rawTitle: btn.dataset.rawTitle || btn.dataset.title || "",
+        originalTitle: btn.dataset.origTitle || btn.dataset.title || "",
         year: btn.dataset.year || "",
-        poster: btn.dataset.poster || "assets/icon.jpg"
+        poster: btn.dataset.poster || "assets/icon.jpg",
+        overview: searchOverviewCache.get(tmdbId) || ""
       };
       const posterEl = document.getElementById("confirm-movie-poster");
       if (posterEl) posterEl.src = selectedCandidate.poster || "assets/icon.jpg";
       const titleEl = document.getElementById("confirm-movie-title");
       if (titleEl) titleEl.textContent = selectedCandidate.title;
-      const rawDiff = norm(selectedCandidate.title) !== norm(selectedCandidate.rawTitle);
+      const origDiff = norm(selectedCandidate.title) !== norm(selectedCandidate.originalTitle);
       const yearEl = document.getElementById("confirm-movie-year");
       if (yearEl) {
         yearEl.textContent =
-          `${selectedCandidate.year || "Ano não informado"}${rawDiff ? ` • ${selectedCandidate.rawTitle}` : ""}`;
+          `${selectedCandidate.year || "Ano não informado"}${origDiff ? ` • ${selectedCandidate.originalTitle}` : ""}`;
       }
       const idEl = document.getElementById("confirm-movie-id");
-      if (idEl) idEl.textContent = selectedCandidate.imdbId || "—";
+      if (idEl) idEl.textContent = tmdbId ? `TMDB #${tmdbId}` : "—";
       const lbEl = document.getElementById("confirm-letterboxd-link");
       if (lbEl) {
-        lbEl.href = selectedCandidate.imdbId
-          ? `https://letterboxd.com/imdb/${encodeURIComponent(selectedCandidate.imdbId)}/`
+        lbEl.href = tmdbId
+          ? `https://letterboxd.com/tmdb/${encodeURIComponent(tmdbId)}/`
           : LETTERBOXD_LIST_URL;
+      }
+      if (tmdbId) {
+        const expectedTmdb = tmdbId;
+        fetchTmdbMovieDetails(tmdbId).then(details => {
+          if (!details || !selectedCandidate || selectedCandidate.tmdbId !== expectedTmdb) return;
+          if (details.imdbId) {
+            selectedCandidate.imdbId = details.imdbId;
+            if (idEl) idEl.textContent = details.imdbId;
+            if (lbEl) lbEl.href = `https://letterboxd.com/imdb/${encodeURIComponent(details.imdbId)}/`;
+          }
+          if (details.overview && !selectedCandidate.overview) {
+            selectedCandidate.overview = details.overview;
+          }
+        });
       }
       const noteEl = document.getElementById("confirm-movie-note");
       if (noteEl) noteEl.value = "";
