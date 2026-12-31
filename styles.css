@@ -1197,11 +1197,11 @@ html, body {
 
 .shelf-dvd-item {
   position: absolute;
-  width: 102px;
-  height: 150px;
+  width: 112px;
+  height: 165px;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
   cursor: pointer;
   outline: 1px solid transparent;
 }
@@ -1231,11 +1231,11 @@ html, body {
 .shelf-dvd-spine {
   position: absolute;
   width: 12px;
-  height: 148px;
+  height: 163px;
   left: calc(50% - 6px);
   top: 1px;
   background: linear-gradient(90deg, #0f0e13 0%, #272430 50%, #15141b 100%);
-  transform: rotateY(-90deg) translateZ(50.5px);
+  transform: rotateY(-90deg) translateZ(55.5px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1259,11 +1259,11 @@ html, body {
 .shelf-dvd-edge-right {
   position: absolute;
   width: 12px;
-  height: 148px;
+  height: 163px;
   left: calc(50% - 6px);
   top: 1px;
   background: #1b1922;
-  transform: rotateY(90deg) translateZ(50.5px);
+  transform: rotateY(90deg) translateZ(55.5px);
   outline: 1px solid transparent;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -1285,6 +1285,22 @@ html, body {
   box-shadow:
     0 8px 18px rgba(0, 0, 0, 0.22),
     inset 2px 0 4px rgba(255, 255, 255, 0.16);
+}
+
+.shelf-dvd-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.28s ease;
+  z-index: 4;
+}
+
+.shelf-dvd-item.active .shelf-dvd-front::after {
+  opacity: 0;
 }
 
 .shelf-dvd-item.active .shelf-dvd-front {
@@ -6872,4 +6888,25 @@ body.newyear-mode .app-shell {
   border-color: #ef4444;
   color: #ffffff;
   box-shadow: 0 6px 16px -6px rgba(239, 68, 68, 0.65);
+}
+
+.backlog-tmdb-credit {
+  margin: 0;
+  padding: 2px 0 4px;
+  text-align: center;
+  font-size: clamp(0.52rem, 2.15vw, 0.66rem);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.backlog-tmdb-credit a {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+.backlog-tmdb-credit a:hover {
+  text-decoration: underline;
 }

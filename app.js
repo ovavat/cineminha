@@ -2852,18 +2852,17 @@ function renderSummaryDvdShelf() {
       const distFromSelected = Math.abs(idx - selectedIdx);
       const isSelected = idx === selectedIdx;
 
-      const tx = slotFromCenter * stepX;
-      const ty = isSelected ? -6 : distFromSelected * 2;
-      const tz = isSelected ? 38 : -distFromSelected * 14;
+      const tx = Math.round(slotFromCenter * stepX);
+      const ty = isSelected ? -4 : distFromSelected * 2;
+      const tz = isSelected ? 0 : -distFromSelected * 14;
       const ry = isSelected ? 0 : slotFromCenter * -5;
       const rz = isSelected ? 0 : slotFromCenter * 2;
-      const scale = isSelected ? 1.1 : 0.92;
+      const scale = isSelected ? 1 : 0.84;
 
       item.classList.toggle("active", isSelected);
       item.classList.toggle("is-left", idx < selectedIdx);
       item.style.zIndex = String(isSelected ? 30 : 20 - distFromSelected * 3);
-      item.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${scale})`;
-      item.style.filter = isSelected ? "brightness(1.04)" : "brightness(0.84)";
+      item.style.transform = `translate3d(${tx}px, ${ty}px, ${tz}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${scale})`;
     });
 
     const phase = state.dailyPhases[selectedIdx];
