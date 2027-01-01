@@ -5462,10 +5462,10 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll(".modal-close").forEach(btn => {
+  document.querySelectorAll("[data-close]").forEach(btn => {
     btn.addEventListener("click", () => {
       const targetId = btn.getAttribute("data-close");
-      if (targetId) document.getElementById(targetId).classList.add("hidden");
+      if (targetId) document.getElementById(targetId)?.classList.add("hidden");
     });
   });
 
