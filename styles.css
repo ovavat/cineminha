@@ -6291,19 +6291,19 @@ body.newyear-mode .app-shell {
 .nav-circle-btn.nav-backlog-badge-btn,
 [data-theme="light"] .nav-circle-btn.nav-backlog-badge-btn,
 [data-theme="dark"] .nav-circle-btn.nav-backlog-badge-btn {
-  width: auto;
-  min-width: 34px;
+  width: 34px;
   height: 34px;
-  padding: 0 8px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 50%;
   background: #ff3b30;
   color: #ffffff;
   font-family: var(--font-apple);
-  font-size: 0.84rem;
+  font-size: 1.05rem;
   font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
-  box-shadow: 0 2px 8px -1px rgba(255, 59, 48, 0.45);
+  letter-spacing: -0.02em;
+  box-shadow: none;
 }
 
 [data-theme="dark"] .nav-circle-btn.nav-backlog-badge-btn {
